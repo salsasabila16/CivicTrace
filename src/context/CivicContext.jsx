@@ -41,13 +41,16 @@ function loadStoredItems() {
     if (typeof window === 'undefined')
         return SEED_INFRASTRUCTURES;
     try {
-        // Bersihkan key demo lama agar data uji coba acak tidak terbawa lagi
+        // Bersihkan seluruh key demo/uji coba lama agar daftar laporan mulai bersih kosong
         window.localStorage.removeItem('civictrace_demo_v3');
+        window.localStorage.removeItem('civictrace_demo_v4');
+        window.localStorage.removeItem('civictrace_my_reports_v1');
+        window.localStorage.removeItem('civictrace_deleted_reports_v1');
         const raw = window.localStorage.getItem(DEMO_STORAGE_KEY);
         if (!raw)
             return SEED_INFRASTRUCTURES;
         const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed) && parsed.length > 0) {
+        if (Array.isArray(parsed)) {
             return parsed;
         }
         return SEED_INFRASTRUCTURES;
@@ -58,8 +61,8 @@ function loadStoredItems() {
 }
 const AUTH_STORAGE_KEY = 'civictrace_auth_v1';
 const AUTH_USERS_STORAGE_KEY = 'civictrace_users_v1';
-const MY_REPORTS_STORAGE_KEY = 'civictrace_my_reports_v1';
-const DELETED_REPORTS_STORAGE_KEY = 'civictrace_deleted_reports_v1';
+const MY_REPORTS_STORAGE_KEY = 'civictrace_my_reports_v2';
+const DELETED_REPORTS_STORAGE_KEY = 'civictrace_deleted_reports_v2';
 
 function loadStoredArray(key) {
     if (typeof window === 'undefined')
@@ -190,7 +193,7 @@ export const CivicProvider = ({ children }) => {
         }
         setAppModeState('public');
     }, [isAdmin]);
-    const [selectedInfraId, setSelectedInfraId] = useState(() => loadStoredItems()[0]?.id ?? SEED_INFRASTRUCTURES[0].id);
+    const [selectedInfraId, setSelectedInfraId] = useState(() => loadStoredItems()[0]?.id ?? SEED_INFRASTRUCTURES[0]?.id ?? null);
     const [searchQuery, setSearchQuery] = useState('');
     const [selectedDistrictFilter, setSelectedDistrictFilter] = useState('Semua');
     useEffect(() => {
@@ -925,7 +928,7 @@ export const CivicProvider = ({ children }) => {
     const resetDemoData = useCallback(() => {
         setItems(SEED_INFRASTRUCTURES);
         setCategories(DEFAULT_CATEGORIES);
-        setSelectedInfraId(SEED_INFRASTRUCTURES[0].id);
+        setSelectedInfraId(SEED_INFRASTRUCTURES[0]?.id ?? null);
         setSearchQuery('');
         setSelectedDistrictFilter('Semua');
         try {
