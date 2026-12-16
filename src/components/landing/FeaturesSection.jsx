@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { useCivic } from '../../context/CivicContext';
 
@@ -9,56 +9,47 @@ const FEATURES = [
     description:
       'Jelajahi lokasi infrastruktur publik melalui peta interaktif yang menampilkan titik jalan, jembatan, dan saluran air di Kota Banjar. Anda dapat mencari lokasi, melihat status kondisi terkini, dan membuka detail setiap infrastruktur hanya dengan satu klik.',
     target: 'map',
-    image: '/images/Banjar.jpg',
-    imageAlt: 'Gerbang Kota Banjar, lokasi pemantauan infrastruktur',
+    image: '/images/lokasi-banjar.png',
+    imageAlt: 'Peta lokasi Kota Banjar, pemantauan infrastruktur',
   },
   {
     id: 'riwayat-infrastruktur',
     title: 'Riwayat Infrastruktur',
     description:
       'Lihat riwayat inspeksi, kerusakan, dan perbaikan dari setiap infrastruktur dalam satu halaman kronologis. Setiap catatan memuat tanggal laporan, petugas yang memeriksa, tingkat kerusakan, dan tindakan yang sudah dilakukan sehingga kondisi lapangan mudah dipahami dari waktu ke waktu.',
-    cta: 'Lihat Detail',
     target: 'detail',
-    image: '/images/road-before.jpg',
-    imageAlt: 'Kondisi jalan rusak yang tercatat dalam riwayat inspeksi',
+    image: '/images/riwayat-infastruktur.png',
+    imageAlt: 'Riwayat infrastruktur',
   },
   {
     id: 'perbandingan-bukti',
     title: 'Perbandingan Bukti',
     description:
       'Bandingkan kondisi infrastruktur melalui dokumentasi visual dari masa ke masa. Foto sebelum dan sesudah perbaikan ditampilkan berdampingan agar perubahan kondisi dapat diverifikasi secara langsung, transparan, dan mudah dipahami oleh masyarakat maupun pemerintah.',
-    cta: 'Bandingkan',
     target: 'detail',
-    before: {
-      src: '/images/project-before.jpg',
-      alt: 'Kondisi jalan rusak sebelum diperbaiki',
-    },
-    after: {
-      src: '/images/project-after.jpg',
-      alt: 'Kondisi jalan yang sama setelah diperbaiki',
-    },
+    image: '/images/perbedaan-jalan.png',
+    imageAlt: 'Perbandingan kondisi jalan sebelum dan sesudah diperbaiki',
   },
   {
     id: 'deteksi-masalah-berulang',
     title: 'Deteksi Masalah Berulang',
     description:
       'Identifikasi masalah berulang berdasarkan data historis dari seluruh laporan yang masuk. Sistem menandai lokasi yang sering rusak, menghitung frekuensi perbaikan, dan menampilkan tren kerusakan dalam grafik sederhana sebagai dasar prioritas penanganan infrastruktur.',
-    cta: 'Analisis',
     target: 'analytics',
-    image: '/images/drainage-before.jpg',
-    imageAlt: 'Jalan berlubang yang menunjukkan masalah berulang',
+    image: '/images/deteksi-berdasarkan-data.png',
+    imageAlt: 'Deteksi masalah berulang',
   },
 ];
 
-function FeatureImage({ feature }) {
+function FeatureImage({ feature, onExpand }) {
   if (feature.before && feature.after) {
     return (
-      <div className="relative grid h-full w-full grid-cols-2 overflow-hidden rounded-[20px] border border-[#DCEAFB] shadow-[0_16px_40px_-24px_rgba(11,46,80,0.35)]">
-        <figure className="relative h-full min-h-[220px] overflow-hidden bg-slate-200">
+      <div className={`relative grid h-full w-full grid-cols-2 overflow-hidden rounded-[20px] ${feature.id === 'perbandingan-bukti' ? '' : 'border border-[#DCEAFB] shadow-[0_16px_40px_-24px_rgba(11,46,80,0.35)]'}`}>
+        <figure className="relative h-full min-h-[220px] overflow-hidden bg-transparent">
           <img
             src={feature.before.src}
             alt={feature.before.alt}
-            className="h-full w-full object-cover"
+            className={`h-full w-full ${feature.id === 'perbandingan-bukti' ? 'object-contain' : 'object-cover'}`}
             loading="lazy"
             decoding="async"
             draggable={false}
@@ -68,11 +59,11 @@ function FeatureImage({ feature }) {
           </figcaption>
         </figure>
 
-        <figure className="relative h-full min-h-[220px] overflow-hidden border-l border-white/80 bg-slate-200">
+        <figure className="relative h-full min-h-[220px] overflow-hidden border-l border-white/80 bg-transparent">
           <img
             src={feature.after.src}
             alt={feature.after.alt}
-            className="h-full w-full object-cover"
+            className={`h-full w-full ${feature.id === 'perbandingan-bukti' ? 'object-contain' : 'object-cover'}`}
             loading="lazy"
             decoding="async"
             draggable={false}
@@ -86,20 +77,25 @@ function FeatureImage({ feature }) {
   }
 
   return (
-    <div className="relative h-full w-full overflow-hidden rounded-[20px] border border-[#DCEAFB] shadow-[0_16px_40px_-24px_rgba(11,46,80,0.35)]">
+    <button
+      type="button"
+      onClick={() => onExpand?.({ src: feature.image, alt: feature.imageAlt })}
+      className="relative block h-full w-full overflow-hidden rounded-[20px] focus:outline-none"
+      aria-label={`Perbesar ${feature.imageAlt}`}
+    >
       <img
         src={feature.image}
         alt={feature.imageAlt}
-        className="h-full w-full object-cover transition-transform duration-500 hover:scale-[1.03]"
+        className={`h-full w-full ${feature.id === 'peta-infrastruktur' || feature.id === 'perbandingan-bukti' || feature.id === 'riwayat-infrastruktur' || feature.id === 'deteksi-masalah-berulang' ? 'object-contain' : 'object-cover'} ${feature.id === 'perbandingan-bukti' || feature.id === 'riwayat-infrastruktur' || feature.id === 'deteksi-masalah-berulang' ? 'scale-110' : ''}`}
         loading="lazy"
         decoding="async"
         draggable={false}
       />
-    </div>
+    </button>
   );
 }
 
-function FeatureRow({ feature, index, onOpen }) {
+function FeatureRow({ feature, index, onOpen, onExpand }) {
   const imageOnLeft = index % 2 === 1;
   const imageOrder = imageOnLeft ? 'lg:order-1' : 'lg:order-2';
   const textOrder = imageOnLeft ? 'lg:order-2' : 'lg:order-1';
@@ -107,7 +103,7 @@ function FeatureRow({ feature, index, onOpen }) {
   return (
     <article className="grid grid-cols-1 items-center gap-8 lg:grid-cols-2 lg:gap-14">
       <div className={`aspect-[16/10] w-full ${imageOrder}`}>
-        <FeatureImage feature={feature} />
+        <FeatureImage feature={feature} onExpand={onExpand} />
       </div>
 
       <div className={`w-full max-w-xl ${textOrder}`}>
@@ -115,7 +111,7 @@ function FeatureRow({ feature, index, onOpen }) {
           {feature.title}
         </h3>
 
-        <p className="mt-3 text-[15px] leading-relaxed text-[#7186A3]">
+        <p className="mt-6 text-[15px] leading-relaxed text-[#7186A3]">
           {feature.description}
         </p>
 
@@ -140,6 +136,7 @@ function FeatureRow({ feature, index, onOpen }) {
 
 export const FeaturesSection = () => {
   const { items, navigateToApp, openInfraDetail } = useCivic();
+  const [expandedImage, setExpandedImage] = useState(null);
 
   const openFeature = (target) => {
     if (target === 'detail' && items[0]) {
@@ -150,7 +147,8 @@ export const FeaturesSection = () => {
   };
 
   return (
-    <section id="fitur" className="bg-[#F2F7FE] py-20 lg:py-24">
+    <>
+    <section id="fitur" className="bg-white py-20 lg:py-24">
       <div className="ct-container">
         <div className="mx-auto max-w-5xl text-center">
           <h2 className="mt-5 text-[28px] font-extrabold leading-[1.12] tracking-[-0.03em] text-[#0B2E50] sm:text-[34px] lg:whitespace-nowrap lg:text-[clamp(30px,3.15vw,40px)]">
@@ -170,11 +168,27 @@ export const FeaturesSection = () => {
               feature={feature}
               index={index}
               onOpen={openFeature}
+              onExpand={setExpandedImage}
             />
           ))}
         </div>
       </div>
     </section>
+
+    {expandedImage && (
+      <div
+        className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4"
+        onClick={() => setExpandedImage(null)}
+      >
+        <img
+          src={expandedImage.src}
+          alt={expandedImage.alt}
+          className="max-h-[90vh] max-w-[90vw] rounded-2xl object-contain"
+          onClick={(e) => e.stopPropagation()}
+        />
+      </div>
+    )}
+    </>
   );
 };
 

@@ -18,27 +18,52 @@ export function clearSessionCookieOptions() {
   return rest;
 }
 
-export function readSession(req) {
+export async function readSession(req) {
   const cookieName = config.sessionCookieName;
   const raw = req.cookies?.[cookieName];
-  return raw ? findSessionByToken(raw) : null;
+  return raw ? await findSessionByToken(raw) : null;
 }
 
-export function requireAuth(req, res, next) {
-  const found = readSession(req);
-  if (!found) {
-    res.clearCookie(config.sessionCookieName, clearSessionCookieOptions());
-    return next(unauthorized());
-  }
+export function requireRole(...allowedRoles) {
+  return async function roleGuard(req, res, next) {
+    try {
+      // Re-read the account from the database so the role is never trusted from the client.
+      const { findUserById } = await import('../models/userModel.js');
+      const dbUser = await findUserById(req.user?.id);
+      if (!dbUser) {
+        return next(unauthorized());
+      }
+      if (!allowedRoles.includes(dbUser.role)) {
+        return next(forbidden('Akses ditolak: hak akses tidak mencukupi.'));
+      }
+      req.user = { ...req.user, role: dbUser.role };
+      return next();
+    } catch (error) {
+      return next(error);
+    }
+  };
+}
 
-  if (found.user.accountStatus !== 'active') {
-    return next(forbidden('Akun ini tidak aktif.'));
-  }
+export async function requireAuth(req, res, next) {
+  try {
+    const found = await readSession(req);
+    if (!found) {
+      res.clearCookie(config.sessionCookieName, clearSessionCookieOptions());
+      return next(unauthorized());
+    }
 
-  req.user = found.user;
-  req.session = found.session;
-  touchSession(found.session.id);
-  return next();
+    if (found.user.accountStatus !== 'active') {
+      return next(forbidden('Akun ini tidak aktif.'));
+    }
+
+    req.user = found.user;
+    req.session = found.session;
+    // Fire and forget; do not block the request on touch.
+    touchSession(found.session.id).catch(() => {});
+    return next();
+  } catch (error) {
+    return next(error);
+  }
 }
 
 export function requireCsrf(req, res, next) {

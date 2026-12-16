@@ -14,15 +14,15 @@ if (password.length < 8) {
   process.exit(1);
 }
 
-const existing = findUserByEmail(email);
+const existing = await findUserByEmail(email);
 const passwordHash = await hashPassword(password);
 
 if (existing) {
-  updateUser(existing.id, { passwordHash, role: 'admin', accountStatus: 'active', name });
+  await updateUser(existing.id, { passwordHash, role: 'admin', accountStatus: 'active', name });
   console.info(`[auth] Akun admin ${email} diperbarui (password diganti).`);
 } else {
-  createUser({
-    username: buildUniqueUsername(email.split('@')[0]),
+  await createUser({
+    username: await buildUniqueUsername(email.split('@')[0]),
     name,
     email,
     passwordHash,
@@ -31,7 +31,7 @@ if (existing) {
     role: 'admin',
     accountStatus: 'active',
   });
-  console.info(`[auth] Akun admin ${email} dibuat. Database: ${config.databasePath}`);
+  console.info(`[auth] Akun admin ${email} dibuat. Database: ${config.databaseUrl}`);
 }
 
 process.exit(0);

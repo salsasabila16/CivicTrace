@@ -7,6 +7,40 @@
 
 export const API_BASE = (import.meta.env.VITE_API_URL || '/api').replace(/\/+$/, '');
 
+export async function fetchInfrastructures() {
+  const res = await fetch(`${API_BASE}/infrastructures`, { credentials: 'include' });
+  if (!res.ok) throw new Error('Gagal memuat infrastruktur');
+  const data = await res.json();
+  return data.items || [];
+}
+
+export async function createInfrastructureApi(payload) {
+  const res = await fetch(`${API_BASE}/infrastructures`, { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+  if (!res.ok) throw new Error('Gagal membuat infrastruktur');
+  return (await res.json()).item;
+}
+
+export async function updateInfrastructureApi(id, payload) {
+  const res = await fetch(`${API_BASE}/infrastructures/${id}`, { method: 'PATCH', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+  if (!res.ok) throw new Error('Gagal memperbarui infrastruktur');
+  return (await res.json()).item;
+}
+
+export async function deleteInfrastructureApi(id) {
+  const res = await fetch(`${API_BASE}/infrastructures/${id}`, { method: 'DELETE', credentials: 'include' });
+  if (!res.ok) throw new Error('Gagal menghapus infrastruktur');
+  return true;
+}
+
+export function connectInfraSSE(onEvent) {
+  const es = new EventSource(`${API_BASE}/reports/stream`, { withCredentials: true });
+  es.onmessage = (e) => {
+    try { onEvent(JSON.parse(e.data)); } catch { /* ignore */ }
+  };
+  es.onerror = () => { /* EventSource auto-reconnects */ };
+  return () => es.close();
+}
+
 export class AuthApiError extends Error {
   constructor(message, { status = 0, code = 'request_failed', details = null } = {}) {
     super(message);
@@ -108,8 +142,6 @@ export const authApi = {
       method: 'POST',
       body: { token, password },
     }),
-
-  googleLoginUrl: () => `${API_BASE}/auth/google`,
 };
 
 export function normalizeUserFromApi(user) {

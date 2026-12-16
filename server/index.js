@@ -6,14 +6,14 @@ import { deleteExpiredSessions } from './models/sessionModel.js';
 const app = createApp();
 
 // Open the database and run migrations at boot so failures are reported early.
-getDb();
-deleteExpiredSessions();
+await getDb();
+await deleteExpiredSessions();
 
 const server = app.listen(config.port, () => {
   console.info(`[auth] CivicTrace auth backend berjalan di ${config.backendUrl}`);
   console.info(`[auth] CORS origin diizinkan: ${config.frontendOrigins.join(', ')}`);
   if (!config.isProduction) {
-    console.info(`[auth] Database SQLite: ${config.databasePath}`);
+    console.info(`[auth] Database: ${config.databaseUrl}`);
   }
 });
 

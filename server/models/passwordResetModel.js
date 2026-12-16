@@ -1,9 +1,9 @@
 import { randomUUID } from 'node:crypto';
-import { getDb } from '../db/index.js';
+import { query, queryOne, execute } from '../db/index.js';
 import { config } from '../config/env.js';
 import { randomToken, sha256 } from '../utils/crypto.js';
 
-export function createPasswordReset(userId) {
+export async function createPasswordReset(userId) {
   const rawToken = randomToken(32);
   const now = new Date();
   const expiresAt = new Date(
@@ -11,29 +11,28 @@ export function createPasswordReset(userId) {
   ).toISOString();
 
   // One active reset token per user.
-  getDb()
-    .prepare('UPDATE password_resets SET used_at = ? WHERE user_id = ? AND used_at IS NULL')
-    .run(now.toISOString(), userId);
+  await execute(
+    'UPDATE password_resets SET used_at = $1 WHERE user_id = $2 AND used_at IS NULL',
+    [now.toISOString(), userId],
+  );
 
-  getDb()
-    .prepare(
-      `INSERT INTO password_resets (id, user_id, token_hash, expires_at, used_at, created_at)
-       VALUES (?, ?, ?, ?, NULL, ?)`,
-    )
-    .run(randomUUID(), userId, sha256(rawToken), expiresAt, now.toISOString());
+  await query(
+    `INSERT INTO password_resets (id, user_id, token_hash, expires_at, used_at, created_at)
+     VALUES ($1, $2, $3, $4, NULL, $5)`,
+    [randomUUID(), userId, sha256(rawToken), expiresAt, now.toISOString()],
+  );
 
   return { token: rawToken, expiresAt };
 }
 
-export function findValidPasswordReset(rawToken) {
+export async function findValidPasswordReset(rawToken) {
   if (!rawToken) return null;
 
-  const row = getDb()
-    .prepare(
-      `SELECT id, user_id AS userId, expires_at AS expiresAt, used_at AS usedAt
-       FROM password_resets WHERE token_hash = ?`,
-    )
-    .get(sha256(rawToken));
+  const row = await queryOne(
+    `SELECT id, user_id AS "userId", expires_at AS "expiresAt", used_at AS "usedAt"
+     FROM password_resets WHERE token_hash = $1`,
+    [sha256(rawToken)],
+  );
 
   if (!row || row.usedAt) return null;
   if (new Date(row.expiresAt).getTime() <= Date.now()) return null;
@@ -41,8 +40,9 @@ export function findValidPasswordReset(rawToken) {
   return row;
 }
 
-export function markPasswordResetUsed(resetId) {
-  getDb()
-    .prepare('UPDATE password_resets SET used_at = ? WHERE id = ?')
-    .run(new Date().toISOString(), resetId);
+export async function markPasswordResetUsed(resetId) {
+  await execute('UPDATE password_resets SET used_at = $1 WHERE id = $2', [
+    new Date().toISOString(),
+    resetId,
+  ]);
 }

@@ -2,7 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import L from 'leaflet';
 import { Minus, Plus } from 'lucide-react';
 import { cn } from '../utils/cn';
-const BANJAR_CENTER = [-7.37, 108.535];
+const BANJAR_CENTER = [-7.3724807, 108.4949187];
 function getConditionPinColor(condition) {
     switch (condition) {
         case 'Baik':
@@ -76,8 +76,9 @@ export const BanjarTileMap = ({ items, selectedId = null, onSelect, zoom = 13, i
             boxZoom: interactive,
             keyboard: interactive,
         });
-        L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
+        L.tileLayer('https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}', {
             maxZoom: 19,
+            attribution: '&copy; Google',
         }).addTo(map);
         const markersLayer = L.layerGroup().addTo(map);
         mapRef.current = map;

@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useEffect, useMemo, useState, useCallback } from 'react';
 import { CATEGORIES_STORAGE_KEY, DEFAULT_CATEGORIES, DEMO_STORAGE_KEY, SEED_INFRASTRUCTURES, getDamageIncidentCount, isActiveRecurringLocation, } from '../data/seedData';
-import { authApi, normalizeUserFromApi, setCsrfToken } from '../lib/authApi';
+import { authApi, connectInfraSSE, fetchInfrastructures, normalizeUserFromApi, setCsrfToken } from '../lib/authApi';
 const ALL_CONDITIONS = ['Baik', 'Rusak Ringan', 'Rusak Berat'];
 const MONTH_LABELS_ID = {
     '01': 'Jan',
@@ -161,6 +161,7 @@ export const CivicProvider = ({ children }) => {
     const [items, setItems] = useState(() => loadStoredItems());
     const [categories, setCategories] = useState(() => loadStoredCategories());
     const [authUser, setAuthUser] = useState(null);
+    const [authLoading, setAuthLoading] = useState(true);
     const [adminPreview, setAdminPreview] = useState(false);
     const [registeredUsers, setRegisteredUsers] = useState(() => loadRegisteredUsers());
     const [myReports, setMyReports] = useState(() => loadStoredArray(MY_REPORTS_STORAGE_KEY));
@@ -192,6 +193,36 @@ export const CivicProvider = ({ children }) => {
     const [selectedInfraId, setSelectedInfraId] = useState(() => loadStoredItems()[0]?.id ?? SEED_INFRASTRUCTURES[0].id);
     const [searchQuery, setSearchQuery] = useState('');
     const [selectedDistrictFilter, setSelectedDistrictFilter] = useState('Semua');
+    useEffect(() => {
+        let cancelled = false;
+        fetchInfrastructures()
+            .then((data) => {
+                if (cancelled || !Array.isArray(data) || data.length === 0)
+                    return;
+                setItems(data);
+                setSelectedInfraId((prev) => prev ?? data[0].id);
+            })
+            .catch(() => {
+                // Keep local/seed data when backend infrastructure endpoint is unavailable
+            });
+        return () => {
+            cancelled = true;
+        };
+    }, []);
+    useEffect(() => {
+        const disconnect = connectInfraSSE((event) => {
+            if (event?.scope === 'infrastructure') {
+                fetchInfrastructures()
+                    .then((data) => {
+                        if (Array.isArray(data) && data.length > 0) {
+                            setItems(data);
+                        }
+                    })
+                    .catch(() => {});
+            }
+        });
+        return () => disconnect();
+    }, []);
     useEffect(() => {
         try {
             window.localStorage.setItem(DEMO_STORAGE_KEY, JSON.stringify(items));
@@ -1070,6 +1101,11 @@ export const CivicProvider = ({ children }) => {
                     }
                     setActiveView((view) => (view === 'app' || view === 'admin' ? 'login' : view));
                 }
+            })
+            .finally(() => {
+                if (!cancelled) {
+                    setAuthLoading(false);
+                }
             });
         return () => {
             cancelled = true;
@@ -1185,6 +1221,7 @@ export const CivicProvider = ({ children }) => {
         items,
         categories,
         authUser,
+        authLoading,
         isAdmin,
         registeredUsers,
         appMode,
@@ -1240,6 +1277,7 @@ export const CivicProvider = ({ children }) => {
         items,
         categories,
         authUser,
+        authLoading,
         isAdmin,
         registeredUsers,
         appMode,

@@ -24,6 +24,7 @@ export const LandingNavbar = () => {
   const {
     activeView,
     authUser,
+    isAdmin,
     navigateToApp,
     enterAdminPreview,
     navigateToLanding,
@@ -79,7 +80,7 @@ export const LandingNavbar = () => {
             className="inline-flex items-center rounded-lg"
             aria-label="CivicTrace Beranda"
           >
-            <CivicLogo variant="light" size="sm" />
+            <CivicLogo variant="light" size="md" />
           </a>
 
           <nav aria-label="Navigasi utama" className="hidden items-center gap-1 md:flex">
@@ -136,6 +137,7 @@ export const LandingNavbar = () => {
                           {authUser.identifier}
                         </p>
                       </div>
+                      {isAdmin && (
                       <button
                         type="button"
                         onClick={() => {
@@ -147,6 +149,7 @@ export const LandingNavbar = () => {
                         <ShieldCheck className="h-4 w-4 text-[#1D5FD6]" />
                         <span>Mode Administrator</span>
                       </button>
+                      )}
                       <button
                         type="button"
                         onClick={() => {
@@ -191,14 +194,25 @@ export const LandingNavbar = () => {
             )}
 
             {authUser && activeView === 'landing' && (
-              <button
-                type="button"
-                onClick={() => navigateToApp('report-form')}
-                className="inline-flex items-center gap-1.5 rounded-full bg-[#0b1b31] px-4 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#142c4e]"
-              >
-                Mulai Eksplorasi
-                <ArrowUpRight className="h-4 w-4" strokeWidth={1.85} aria-hidden="true" />
-              </button>
+              isAdmin ? (
+                <button
+                  type="button"
+                  onClick={() => enterAdminPreview('admin-dashboard')}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-[#0b1b31] px-4 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#142c4e]"
+                >
+                  Dashboard Admin
+                  <ArrowUpRight className="h-4 w-4" strokeWidth={1.85} aria-hidden="true" />
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => navigateToApp('report-form')}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-[#0b1b31] px-4 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#142c4e]"
+                >
+                  Mulai Eksplorasi
+                  <ArrowUpRight className="h-4 w-4" strokeWidth={1.85} aria-hidden="true" />
+                </button>
+              )
             )}
           </div>
 
@@ -270,11 +284,15 @@ export const LandingNavbar = () => {
                     type="button"
                     onClick={() => {
                       setMobileMenuOpen(false);
+                      if (isAdmin) {
+                        enterAdminPreview('admin-dashboard');
+                        return;
+                      }
                       navigateToApp(authUser ? 'report-form' : 'proof');
                     }}
                     className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#0b1b31] px-3 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#142c4e]"
                   >
-                    Eksplorasi
+                    {isAdmin ? 'Dashboard Admin' : 'Eksplorasi'}
                     <ArrowUpRight className="h-4 w-4" strokeWidth={1.85} aria-hidden="true" />
                   </button>
                 </div>

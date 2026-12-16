@@ -11,7 +11,7 @@ const children = [
     stdio: 'inherit',
     env: process.env,
   }),
-  spawn(npx, ['vite'], { cwd: projectRoot, stdio: 'inherit', env: process.env }),
+  spawn(process.execPath, ['node_modules/vite/bin/vite.js'], { cwd: projectRoot, stdio: 'inherit', env: process.env }),
 ];
 
 let exiting = false;

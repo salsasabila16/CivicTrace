@@ -1,9 +1,9 @@
 import { randomUUID } from 'node:crypto';
-import { getDb } from '../db/index.js';
+import { query, queryOne } from '../db/index.js';
 
-const USER_COLUMNS = `id, username, name, email, password_hash AS passwordHash, google_id AS googleId,
-  avatar, provider, email_verified AS emailVerified, role, account_status AS accountStatus,
-  created_at AS createdAt, updated_at AS updatedAt`;
+const USER_COLUMNS = `id, username, name, email, password_hash AS "passwordHash", google_id AS "googleId",
+  avatar, provider, email_verified AS "emailVerified", role, account_status AS "accountStatus",
+  created_at AS "createdAt", updated_at AS "updatedAt"`;
 
 function mapUser(row) {
   if (!row) return null;
@@ -13,59 +13,53 @@ function mapUser(row) {
   };
 }
 
-export function findUserById(id) {
-  return mapUser(getDb().prepare(`SELECT ${USER_COLUMNS} FROM users WHERE id = ?`).get(id));
+export async function findUserById(id) {
+  return mapUser(await queryOne(`SELECT ${USER_COLUMNS} FROM users WHERE id = $1`, [id]));
 }
 
-export function findUserByIdentifier(identifier) {
+export async function findUserByIdentifier(identifier) {
+  const lower = String(identifier || '').trim().toLowerCase();
   return mapUser(
-    getDb()
-      .prepare(
-        `SELECT ${USER_COLUMNS} FROM users WHERE email = ? COLLATE NOCASE OR username = ? COLLATE NOCASE LIMIT 1`,
-      )
-      .get(identifier, identifier),
+    await queryOne(
+      `SELECT ${USER_COLUMNS} FROM users WHERE LOWER(email) = $1 OR LOWER(username) = $1 LIMIT 1`,
+      [lower],
+    ),
   );
 }
 
-export function findUserByEmail(email) {
+export async function findUserByEmail(email) {
+  const lower = String(email || '').trim().toLowerCase();
   return mapUser(
-    getDb().prepare(`SELECT ${USER_COLUMNS} FROM users WHERE email = ? COLLATE NOCASE`).get(email),
+    await queryOne(`SELECT ${USER_COLUMNS} FROM users WHERE LOWER(email) = $1`, [lower]),
   );
 }
 
-export function findUserByGoogleId(googleId) {
-  return mapUser(
-    getDb().prepare(`SELECT ${USER_COLUMNS} FROM users WHERE google_id = ?`).get(googleId),
-  );
+async function usernameExists(username) {
+  const row = await queryOne('SELECT 1 AS found FROM users WHERE LOWER(username) = $1', [
+    String(username || '').toLowerCase(),
+  ]);
+  return Boolean(row);
 }
 
-function usernameExists(username) {
-  return Boolean(
-    getDb()
-      .prepare('SELECT 1 AS found FROM users WHERE username = ? COLLATE NOCASE')
-      .get(username),
-  );
-}
-
-export function buildUniqueUsername(base) {
+export async function buildUniqueUsername(base) {
   const clean = base
     .toLowerCase()
     .replace(/[^a-z0-9._-]/g, '')
     .replace(/^[._-]+|[._-]+$/g, '')
     .slice(0, 24) || 'pengguna';
 
-  if (!usernameExists(clean)) return clean;
+  if (!(await usernameExists(clean))) return clean;
 
   for (let attempt = 0; attempt < 25; attempt += 1) {
     const suffix = attempt === 0 ? Math.floor(Math.random() * 900 + 100) : attempt + 1;
     const candidate = `${clean.slice(0, 24)}${suffix}`;
-    if (!usernameExists(candidate)) return candidate;
+    if (!(await usernameExists(candidate))) return candidate;
   }
 
   return `${clean.slice(0, 12)}${Date.now().toString(36)}`;
 }
 
-export function createUser({
+export async function createUser({
   username,
   name,
   email,
@@ -79,33 +73,34 @@ export function createUser({
 }) {
   const now = new Date().toISOString();
   const id = randomUUID();
+  const normalizedEmail = String(email || '').trim().toLowerCase();
+  const normalizedUsername = String(username || '').trim();
 
-  getDb()
-    .prepare(
-      `INSERT INTO users (id, username, name, email, password_hash, google_id, avatar, provider,
-        email_verified, role, account_status, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    )
-    .run(
+  await query(
+    `INSERT INTO users (id, username, name, email, password_hash, google_id, avatar, provider,
+      email_verified, role, account_status, created_at, updated_at)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)`,
+    [
       id,
-      username,
+      normalizedUsername,
       name,
-      email,
+      normalizedEmail,
       passwordHash,
       googleId,
       avatar,
       provider,
-      emailVerified ? 1 : 0,
+      Boolean(emailVerified),
       role,
       accountStatus,
       now,
       now,
-    );
+    ],
+  );
 
   return findUserById(id);
 }
 
-export function updateUser(id, fields) {
+export async function updateUser(id, fields) {
   const allowed = {
     name: 'name',
     username: 'username',
@@ -121,19 +116,20 @@ export function updateUser(id, fields) {
 
   const sets = [];
   const values = [];
+  let index = 1;
 
   for (const [key, column] of Object.entries(allowed)) {
     if (!(key in fields) || fields[key] === undefined) continue;
-    sets.push(`${column} = ?`);
-    values.push(key === 'emailVerified' ? (fields[key] ? 1 : 0) : fields[key]);
+    sets.push(`${column} = $${index++}`);
+    values.push(key === 'emailVerified' ? Boolean(fields[key]) : fields[key]);
   }
 
   if (!sets.length) return findUserById(id);
 
-  sets.push('updated_at = ?');
+  sets.push(`updated_at = $${index++}`);
   values.push(new Date().toISOString(), id);
 
-  getDb().prepare(`UPDATE users SET ${sets.join(', ')} WHERE id = ?`).run(...values);
+  await query(`UPDATE users SET ${sets.join(', ')} WHERE id = $${index}`, values);
   return findUserById(id);
 }
 

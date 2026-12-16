@@ -51,20 +51,23 @@ function resolveSessionSecret() {
   return generated;
 }
 
-function resolveDatabasePath(databaseUrl) {
-  const raw = trim(databaseUrl) || path.join(SERVER_ROOT, 'data', 'civictrace.sqlite');
-  if (/^(postgres|postgresql|mysql):\/\//i.test(raw)) {
-    throw new Error(
-      'DATABASE_URL hanya mendukung SQLite pada build ini (contoh: file:./server/data/civictrace.sqlite). ' +
-        'Untuk PostgreSQL dibutuhkan driver tambahan.',
-    );
+function resolveDatabaseUrl() {
+  const raw = trim(process.env.DATABASE_URL);
+  if (raw) {
+    if (!/^(postgres|postgresql):\/\//i.test(raw)) {
+      throw new Error(
+        'DATABASE_URL harus berupa connection string PostgreSQL/Supabase (postgresql://...).',
+      );
+    }
+    return raw;
   }
-  const withoutScheme = raw.replace(/^file:/, '');
-  const resolved = path.isAbsolute(withoutScheme)
-    ? withoutScheme
-    : path.resolve(PROJECT_ROOT, withoutScheme);
-  fs.mkdirSync(path.dirname(resolved), { recursive: true });
-  return resolved;
+
+  // Default to local Postgres for development.
+  const user = trim(process.env.PGUSER) || process.env.USER || 'postgres';
+  const host = trim(process.env.PGHOST) || 'localhost';
+  const port = trim(process.env.PGPORT) || '5432';
+  const dbName = isTest ? 'civictrace_test' : 'civictrace';
+  return `postgresql://${user}@${host}:${port}/${dbName}`;
 }
 
 const frontendUrl = trim(process.env.FRONTEND_URL) || 'http://localhost:5173';
@@ -78,16 +81,10 @@ export const config = {
   frontendUrl,
   frontendOrigins: parseOrigins(process.env.FRONTEND_URL, frontendUrl),
   backendUrl,
-  databasePath: resolveDatabasePath(process.env.DATABASE_URL),
+  databaseUrl: resolveDatabaseUrl(),
   sessionSecret: resolveSessionSecret(),
   sessionTtlMs: num(process.env.SESSION_TTL_DAYS, 7) * 24 * 60 * 60 * 1000,
   sessionCookieName: trim(process.env.SESSION_COOKIE_NAME) || 'ct_session',
-  google: {
-    clientId: trim(process.env.GOOGLE_CLIENT_ID),
-    clientSecret: trim(process.env.GOOGLE_CLIENT_SECRET),
-    callbackUrl:
-      trim(process.env.GOOGLE_CALLBACK_URL) || `${backendUrl}/api/auth/google/callback`,
-  },
   passwordResetTtlMinutes: num(process.env.PASSWORD_RESET_TTL_MINUTES, 30),
   // Only for local testing; never true in production.
   exposeDevResetLink:
@@ -95,6 +92,5 @@ export const config = {
   logLevel: trim(process.env.LOG_LEVEL) || (isTest ? 'silent' : 'info'),
 };
 
-export function isGoogleConfigured() {
-  return Boolean(config.google.clientId && config.google.clientSecret);
-}
+// Backwards-compatible alias for older callers expecting a path.
+export const SERVER_ROOT_PATH = SERVER_ROOT;

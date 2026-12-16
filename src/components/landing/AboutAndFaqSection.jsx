@@ -45,7 +45,7 @@ export const AboutAndFaqSection = () => {
   };
 
   return (
-    <section id="faq" className="bg-[#f4f6f9] py-20">
+    <section id="faq" className="bg-white py-20">
       <div className="ct-container">
         <div className="grid grid-cols-1 gap-12 lg:grid-cols-12 lg:gap-10">
           <div className="lg:col-span-5">

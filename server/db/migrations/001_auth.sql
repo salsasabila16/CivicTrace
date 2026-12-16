@@ -1,18 +1,22 @@
 CREATE TABLE IF NOT EXISTS users (
   id TEXT PRIMARY KEY,
-  username TEXT NOT NULL COLLATE NOCASE UNIQUE,
+  username TEXT NOT NULL UNIQUE,
   name TEXT NOT NULL,
-  email TEXT NOT NULL COLLATE NOCASE UNIQUE,
+  email TEXT NOT NULL UNIQUE,
   password_hash TEXT,
   google_id TEXT UNIQUE,
   avatar TEXT,
   provider TEXT NOT NULL DEFAULT 'credentials' CHECK (provider IN ('credentials', 'google')),
-  email_verified INTEGER NOT NULL DEFAULT 0,
+  email_verified BOOLEAN NOT NULL DEFAULT FALSE,
   role TEXT NOT NULL DEFAULT 'user' CHECK (role IN ('user', 'admin')),
   account_status TEXT NOT NULL DEFAULT 'active' CHECK (account_status IN ('active', 'suspended', 'pending')),
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL
 );
+
+-- Case-insensitive uniqueness.
+CREATE UNIQUE INDEX IF NOT EXISTS users_username_lower_unique ON users (LOWER(username));
+CREATE UNIQUE INDEX IF NOT EXISTS users_email_lower_unique ON users (LOWER(email));
 
 CREATE TABLE IF NOT EXISTS sessions (
   id TEXT PRIMARY KEY,

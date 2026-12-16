@@ -17,7 +17,7 @@ import {
 } from '../shared/reportUi';
 import { cn } from '../../utils/cn';
 
-export const PublicExplorationPanel = () => {
+export const PublicExplorationPanel = ({ limit = 3, fullPage = false }) => {
   const {
     reports,
     categories,
@@ -35,11 +35,29 @@ export const PublicExplorationPanel = () => {
   const [categoryFilter, setCategoryFilter] = useState('Semua');
   const [selectedReport, setSelectedReport] = useState(null);
 
-  const completionRate = totalReports > 0 ? Math.round((completedReports / totalReports) * 100) : 0;
+  // Halaman utama menampilkan 3 laporan terbaru; halaman Semua Laporan menampilkan sisanya yang lebih lama.
+  const sourceReports = useMemo(
+    () => (fullPage ? reports.slice(limit) : reports),
+    [reports, fullPage, limit],
+  );
+  const scopedTotal = fullPage ? sourceReports.length : totalReports;
+  const scopedPending = fullPage
+    ? sourceReports.filter((r) => r.resolutionStatus === 'Dilaporkan').length
+    : pendingReports;
+  const scopedInProgress = fullPage
+    ? sourceReports.filter(
+        (r) => r.resolutionStatus === 'Diverifikasi' || r.resolutionStatus === 'Dalam Penanganan',
+      ).length
+    : inProgressReports;
+  const scopedCompleted = fullPage
+    ? sourceReports.filter((r) => r.resolutionStatus === 'Selesai').length
+    : completedReports;
+
+  const completionRate = scopedTotal > 0 ? Math.round((scopedCompleted / scopedTotal) * 100) : 0;
 
   const filteredReports = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return reports.filter((report) => {
+    return sourceReports.filter((report) => {
       if (exploreTab === 'resolved' && report.resolutionStatus !== 'Selesai') {
         return false;
       }
@@ -56,27 +74,27 @@ export const PublicExplorationPanel = () => {
       }
       return true;
     });
-  }, [reports, exploreTab, statusFilter, categoryFilter, query]);
+  }, [sourceReports, exploreTab, statusFilter, categoryFilter, query]);
 
-  const displayedReports = filteredReports.slice(0, 6);
+  const displayedReports = !fullPage && Number.isFinite(limit) ? filteredReports.slice(0, limit) : filteredReports;
 
   const stats = [
     {
       label: 'Total aduan',
-      value: totalReports,
+      value: scopedTotal,
       primary: true,
     },
     {
       label: 'Menunggu verifikasi',
-      value: pendingReports,
+      value: scopedPending,
     },
     {
       label: 'Dalam penanganan',
-      value: inProgressReports,
+      value: scopedInProgress,
     },
     {
       label: 'Terselesaikan',
-      value: completedReports,
+      value: scopedCompleted,
     },
   ];
 
@@ -133,7 +151,7 @@ export const PublicExplorationPanel = () => {
         <div className="flex flex-col gap-4 px-5 pt-5 pb-4 sm:px-6 lg:flex-row lg:items-start lg:justify-between">
           <div className="min-w-0 lg:max-w-2xl">
             <h3 className="text-lg font-extrabold tracking-tight text-[#102A4C] sm:text-xl">
-              Eksplorasi Laporan &amp; Penyelesaian Masalah
+              {fullPage ? 'Semua Laporan' : 'Eksplorasi Laporan & Penyelesaian Masalah'}
             </h3>
             <p className="mt-1 text-xs leading-relaxed text-slate-500 sm:text-sm">
               Pantau perkembangan laporan kerusakan jalan di Banjar Patroman, riwayat status, dan bukti sebelum-sesudah perbaikan secara terbuka.
@@ -149,14 +167,16 @@ export const PublicExplorationPanel = () => {
               <FilePlus2 className="h-4 w-4 shrink-0" />
               Kirim Laporan
             </button>
-            <button
-              type="button"
-              onClick={() => navigateToApp('citizen-reports')}
-              className="ct-btn ct-btn-secondary ct-btn-sm flex-1 sm:flex-none"
-            >
-              Semua Laporan
-              <ArrowRight className="h-3.5 w-3.5 shrink-0" />
-            </button>
+            {!fullPage && (
+              <button
+                type="button"
+                onClick={() => navigateToApp('proof')}
+                className="ct-btn ct-btn-secondary ct-btn-sm flex-1 sm:flex-none"
+              >
+                Semua Laporan
+                <ArrowRight className="h-3.5 w-3.5 shrink-0" />
+              </button>
+            )}
           </div>
         </div>
 
@@ -179,7 +199,7 @@ export const PublicExplorationPanel = () => {
                   : 'border-transparent text-slate-500 hover:text-[#102A4C]',
               )}
             >
-              Laporan Kerusakan ({totalReports})
+              Laporan Kerusakan ({scopedTotal})
             </button>
             <button
               type="button"
@@ -193,7 +213,7 @@ export const PublicExplorationPanel = () => {
                   : 'border-transparent text-slate-500 hover:text-[#102A4C]',
               )}
             >
-              Sudah Ditangani &amp; Selesai ({completedReports})
+              Sudah Ditangani &amp; Selesai ({scopedCompleted})
             </button>
           </div>
 
@@ -363,11 +383,11 @@ export const PublicExplorationPanel = () => {
           </div>
         )}
 
-        {filteredReports.length > 6 && (
+        {!fullPage && filteredReports.length > displayedReports.length && (
           <div className="flex justify-center border-t border-slate-100 px-5 py-4">
             <button
               type="button"
-              onClick={() => navigateToApp('citizen-reports')}
+              onClick={() => navigateToApp('proof')}
               className="ct-btn ct-btn-secondary ct-btn-sm"
             >
               Lihat semua {filteredReports.length} laporan di Portal Eksplorasi
