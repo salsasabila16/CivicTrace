@@ -1,8 +1,10 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import express from 'express';
 import cookieParser from 'cookie-parser';
 import cors from 'cors';
 import helmet from 'helmet';
-import { config } from './config/env.js';
+import { config, PROJECT_ROOT } from './config/env.js';
 import { authRouter } from './routes/authRoutes.js';
 import { adminRouter } from './routes/adminRoutes.js';
 import { reportRouter } from './routes/reportRoutes.js';
@@ -54,7 +56,7 @@ export function createApp() {
   app.use(express.json({ limit: '10mb' }));
   app.use(express.urlencoded({ extended: false, limit: '10mb' }));
   app.use(cookieParser());
-  app.use(generalLimiter);
+  app.use('/api', generalLimiter);
 
   app.get('/api/health', (req, res) => {
     res.status(200).json({ status: 'ok', service: 'civictrace-auth' });
@@ -71,6 +73,19 @@ export function createApp() {
   app.use('/api/reports', reportRouter);
   app.use('/api/infrastructures', infrastructureRouter);
   app.use('/api/reviews', reviewRouter);
+
+  // Unknown API paths always return JSON 404.
+  app.use('/api', notFoundHandler);
+
+  // Serve the built React SPA when dist/ exists (full-stack Railway deploy).
+  const distDir = path.join(PROJECT_ROOT, 'dist');
+  const distIndex = path.join(distDir, 'index.html');
+  if (!config.isTest && fs.existsSync(distIndex)) {
+    app.use(express.static(distDir, { maxAge: '1h', index: false }));
+    app.get(/^\/(?!api(?:\/|$)).*/, (req, res) => {
+      res.sendFile(distIndex);
+    });
+  }
 
   app.use(notFoundHandler);
   app.use(errorHandler);
