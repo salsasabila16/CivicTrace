@@ -7,6 +7,7 @@ import { authRouter } from './routes/authRoutes.js';
 import { adminRouter } from './routes/adminRoutes.js';
 import { reportRouter } from './routes/reportRoutes.js';
 import { infrastructureRouter } from './routes/infrastructureRoutes.js';
+import { reviewRouter } from './routes/reviewRoutes.js';
 import { generalLimiter } from './middleware/rateLimit.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 
@@ -50,8 +51,8 @@ export function createApp() {
     }),
   );
 
-  app.use(express.json({ limit: '64kb' }));
-  app.use(express.urlencoded({ extended: false, limit: '64kb' }));
+  app.use(express.json({ limit: '10mb' }));
+  app.use(express.urlencoded({ extended: false, limit: '10mb' }));
   app.use(cookieParser());
   app.use(generalLimiter);
 
@@ -69,6 +70,7 @@ export function createApp() {
   app.use('/api/admin', adminRouter);
   app.use('/api/reports', reportRouter);
   app.use('/api/infrastructures', infrastructureRouter);
+  app.use('/api/reviews', reviewRouter);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

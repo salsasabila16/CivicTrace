@@ -19,6 +19,7 @@ import {
   BANJAR_DISTRICTS,
   isWithinBanjarBounds,
 } from '../../data/seedData';
+import { compressImageFile } from '../../utils/compressImage';
 
 const BANJAR_CENTER = [-7.3705, 108.5345];
 const CATEGORIES = ['Jalan', 'Jembatan', 'Drainase', 'Lampu Jalan', 'Trotoar'];
@@ -63,6 +64,7 @@ export function CitizenReportFormView() {
   const [locationNotice, setLocationNotice] = useState('');
   const [formError, setFormError] = useState('');
   const [fieldErrors, setFieldErrors] = useState({});
+  const [submitting, setSubmitting] = useState(false);
   const [submittedReceipt, setSubmittedReceipt] = useState(null);
   const [copiedCode, setCopiedCode] = useState(false);
 
@@ -173,7 +175,7 @@ export function CitizenReportFormView() {
     );
   };
 
-  const handlePhotoSelect = (file) => {
+  const handlePhotoSelect = async (file) => {
     if (!file) return;
     if (!file.type.startsWith('image/')) {
       setFormError('File harus berupa gambar (JPG, PNG, atau WebP).');
@@ -190,14 +192,13 @@ export function CitizenReportFormView() {
       delete next.photoUrl;
       return next;
     });
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        setPhotoUrl(reader.result);
-        setPhotoName(file.name);
-      }
-    };
-    reader.readAsDataURL(file);
+    try {
+      const compressed = await compressImageFile(file);
+      setPhotoUrl(compressed);
+      setPhotoName(file.name);
+    } catch {
+      setFormError('Gagal memproses file foto. Silakan pilih gambar lain.');
+    }
   };
 
   const handleReset = () => {
@@ -227,8 +228,9 @@ export function CitizenReportFormView() {
     });
   };
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
+    if (submitting) return;
     setFormError('');
 
     const nextErrors = {};
@@ -270,34 +272,43 @@ export function CitizenReportFormView() {
     }
 
     setFieldErrors({});
+    setSubmitting(true);
+    try {
+      const result = await addIncidentReport({
+        existingInfraId: 'new',
+        locationName: locationName.trim(),
+        address: address.trim() || locationName.trim(),
+        district,
+        lat,
+        lng,
+        category,
+        type: 'Kerusakan',
+        condition,
+        title: title.trim(),
+        description: description.trim(),
+        date: getTodayIso(),
+        reporter: authUser?.name || 'Warga Kota Banjar',
+        photoUrl,
+      });
 
-    const result = addIncidentReport({
-      existingInfraId: 'new',
-      locationName: locationName.trim(),
-      address: address.trim() || locationName.trim(),
-      district,
-      lat,
-      lng,
-      category,
-      type: 'Kerusakan',
-      condition,
-      title: title.trim(),
-      description: description.trim(),
-      date: getTodayIso(),
-      reporter: authUser?.name || 'Warga Kota Banjar',
-      photoUrl,
-    });
+      if (!result || result.ok === false) {
+        setFormError(result?.error || 'Gagal menyimpan laporan ke database. Silakan coba lagi.');
+        return;
+      }
 
-    setSubmittedReceipt({
-      infraId: result.infraId,
-      trackingCode: result.trackingCode,
-      locationName: locationName.trim(),
-    });
-    handleReset();
+      setSubmittedReceipt({
+        infraId: result.infraId,
+        trackingCode: result.trackingCode,
+        locationName: locationName.trim(),
+      });
+      handleReset();
 
-    window.requestAnimationFrame(() => {
-      receiptRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    });
+      window.requestAnimationFrame(() => {
+        receiptRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      });
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const handleCopyCode = async () => {

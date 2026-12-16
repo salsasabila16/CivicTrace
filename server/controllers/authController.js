@@ -12,6 +12,8 @@ import {
   clearSessionCookieOptions,
   sessionCookieOptions,
 } from '../middleware/authenticate.js';
+import { findUserById, toPublicUser, updateUser } from '../models/userModel.js';
+import { hashPassword, verifyPassword } from '../services/passwordService.js';
 
 function setSessionCookie(res, session) {
   res.cookie(config.sessionCookieName, session.token, sessionCookieOptions(config.sessionTtlMs));
@@ -70,6 +72,50 @@ export function me(req, res) {
     csrfToken: req.session.csrfToken,
     expiresAt: req.session.expiresAt,
   });
+}
+
+export async function updateProfile(req, res) {
+  const cleanName = String(req.body?.name || '').trim();
+  if (cleanName.length < 2 || cleanName.length > 80) {
+    return res.status(422).json({
+      error: { code: 'validation_error', message: 'Nama tampilan harus antara 2 hingga 80 karakter.' },
+    });
+  }
+  const updated = await updateUser(req.user.id, { name: cleanName });
+  return res.status(200).json({ user: toPublicUser(updated) });
+}
+
+export async function changePassword(req, res) {
+  const currentPassword = String(req.body?.currentPassword || '');
+  const newPassword = String(req.body?.newPassword || '');
+
+  if (!currentPassword) {
+    return res.status(422).json({
+      error: { code: 'validation_error', message: 'Password saat ini wajib diisi.' },
+    });
+  }
+  if (newPassword.length < 8 || newPassword.length > 128) {
+    return res.status(422).json({
+      error: { code: 'validation_error', message: 'Password baru minimal 8 karakter.' },
+    });
+  }
+
+  const dbUser = await findUserById(req.user.id);
+  if (!dbUser || !dbUser.passwordHash) {
+    return res.status(400).json({
+      error: { code: 'invalid_account', message: 'Akun kredensial tidak ditemukan.' },
+    });
+  }
+
+  const ok = await verifyPassword(dbUser.passwordHash, currentPassword);
+  if (!ok) {
+    return res.status(400).json({
+      error: { code: 'invalid_password', message: 'Password saat ini tidak sesuai.' },
+    });
+  }
+
+  await updateUser(dbUser.id, { passwordHash: await hashPassword(newPassword) });
+  return res.status(200).json({ changed: true });
 }
 
 export async function forgotPassword(req, res) {

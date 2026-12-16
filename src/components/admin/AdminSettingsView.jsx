@@ -19,23 +19,23 @@ export const AdminSettingsView = () => {
   const [passwordForm, setPasswordForm] = useState({ current: '', next: '', confirm: '' });
   const [passwordFeedback, setPasswordFeedback] = useState(null);
 
-  const handleProfileSubmit = (event) => {
+  const handleProfileSubmit = async (event) => {
     event.preventDefault();
-    const result = updateProfileName(profileName);
+    const result = await updateProfileName(profileName);
     if (!result.ok) {
       setProfileFeedback({ type: 'error', message: result.error });
       return;
     }
-    setProfileFeedback({ type: 'success', message: 'Profil administrator berhasil diperbarui.' });
+    setProfileFeedback({ type: 'success', message: 'Profil administrator berhasil diperbarui di database.' });
   };
 
-  const handlePasswordSubmit = (event) => {
+  const handlePasswordSubmit = async (event) => {
     event.preventDefault();
     if (passwordForm.next !== passwordForm.confirm) {
       setPasswordFeedback({ type: 'error', message: 'Konfirmasi password baru tidak sesuai.' });
       return;
     }
-    const result = changePassword({
+    const result = await changePassword({
       currentPassword: passwordForm.current,
       newPassword: passwordForm.next,
     });
@@ -46,7 +46,7 @@ export const AdminSettingsView = () => {
     setPasswordForm({ current: '', next: '', confirm: '' });
     setPasswordFeedback({
       type: 'success',
-      message: 'Password akun berhasil diubah. Gunakan password baru saat masuk berikutnya.',
+      message: 'Password akun berhasil diubah di database. Gunakan password baru saat masuk berikutnya.',
     });
   };
 
@@ -167,7 +167,7 @@ export const AdminSettingsView = () => {
               Keamanan &amp; password
             </h2>
             <p className="mt-1 text-[13px] leading-relaxed text-slate-500">
-              Gunakan password minimal 6 karakter. Password baru berlaku untuk sesi masuk berikutnya.
+              Gunakan password minimal 8 karakter. Password baru berlaku untuk sesi masuk berikutnya.
             </p>
           </div>
 
@@ -211,7 +211,8 @@ export const AdminSettingsView = () => {
                     setPasswordForm((prev) => ({ ...prev, next: event.target.value }));
                     setPasswordFeedback(null);
                   }}
-                  placeholder="Minimal 6 karakter"
+                  placeholder="Minimal 8 karakter"
+                  minLength={8}
                   className={INPUT_CLASS}
                   required
                 />

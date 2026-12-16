@@ -35,6 +35,40 @@ router.post('/', asyncHandler(async (req, res) => {
   res.status(201).json({ report });
 }));
 
+router.get('/stream', requireAuth, (req, res) => {
+  res.set({
+    'Content-Type': 'text/event-stream',
+    'Cache-Control': 'no-cache',
+    Connection: 'keep-alive',
+    'X-Accel-Buffering': 'no',
+  });
+  res.flushHeaders();
+
+  const send = (data) => {
+    res.write(`data: ${JSON.stringify(data)}\n\n`);
+  };
+
+  send({ type: 'connected' });
+
+  const onChange = (payload) => {
+    if (payload.scope === 'report') {
+      const isAdmin = req.user.role === 'admin';
+      if (!isAdmin && payload.ownerId && payload.ownerId !== req.user.id) return;
+    }
+    send(payload);
+  };
+  realtimeBus.on('change', onChange);
+
+  const heartbeat = setInterval(() => {
+    res.write(': heartbeat\n\n');
+  }, 25000);
+
+  req.on('close', () => {
+    clearInterval(heartbeat);
+    realtimeBus.off('change', onChange);
+  });
+});
+
 router.get('/:id', asyncHandler(async (req, res) => {
   const report = await findReportById(req.params.id);
   if (!report) return res.status(404).json({ error: { code: 'not_found', message: 'Laporan tidak ditemukan.' } });
@@ -64,38 +98,5 @@ router.delete('/:id', asyncHandler(async (req, res) => {
   broadcastReportChange({ type: 'deleted', reportId: req.params.id, ownerId: req.user.id });
   res.status(200).json({ deleted: true });
 }));
-
-router.get('/stream', requireAuth, (req, res) => {
-  res.set({
-    'Content-Type': 'text/event-stream',
-    'Cache-Control': 'no-cache',
-    Connection: 'keep-alive',
-  });
-  res.flushHeaders();
-
-  const send = (data) => {
-    res.write(`data: ${JSON.stringify(data)}\n\n`);
-  };
-
-  send({ type: 'connected' });
-
-  const onChange = (payload) => {
-    if (payload.scope === 'report') {
-      const isAdmin = req.user.role === 'admin';
-      if (!isAdmin && payload.ownerId && payload.ownerId !== req.user.id) return;
-    }
-    send(payload);
-  };
-  realtimeBus.on('change', onChange);
-
-  const heartbeat = setInterval(() => {
-    res.write(': heartbeat\n\n');
-  }, 25000);
-
-  req.on('close', () => {
-    clearInterval(heartbeat);
-    realtimeBus.off('change', onChange);
-  });
-});
 
 export const reportRouter = router;

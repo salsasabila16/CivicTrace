@@ -80,19 +80,19 @@ export const AdminUsersView = () => {
     setAddOpen(true);
   };
 
-  const handleAddUser = (event) => {
+  const handleAddUser = async (event) => {
     event.preventDefault();
-    const result = addManagedUser(formState);
+    const result = await addManagedUser(formState);
     if (!result.ok) {
       setFormError(result.error);
       return;
     }
     setAddOpen(false);
-    showNotice(`Akun "${formState.name.trim()}" berhasil ditambahkan.`);
+    showNotice(`Akun "${formState.name.trim()}" berhasil ditambahkan ke database.`);
   };
 
-  const handleRoleChange = (entry, nextRole) => {
-    const result = updateManagedUser(entry.identifier, { role: nextRole });
+  const handleRoleChange = async (entry, nextRole) => {
+    const result = await updateManagedUser(entry.id || entry.identifier, { role: nextRole });
     if (!result.ok) {
       showError(result.error);
       return;
@@ -100,15 +100,15 @@ export const AdminUsersView = () => {
     showNotice(`Hak akses "${entry.name}" diubah menjadi ${ROLE_LABELS[nextRole]}.`);
   };
 
-  const handleRemove = (entry) => {
+  const handleRemove = async (entry) => {
     const confirmed = window.confirm(`Hapus akun "${entry.name}" (${entry.identifier})? Tindakan ini tidak dapat dibatalkan.`);
     if (!confirmed) return;
-    const result = removeManagedUser(entry.identifier);
+    const result = await removeManagedUser(entry.id || entry.identifier);
     if (!result.ok) {
       showError(result.error);
       return;
     }
-    showNotice(`Akun "${entry.name}" dihapus dari daftar pengguna.`);
+    showNotice(`Akun "${entry.name}" dihapus dari database.`);
   };
 
   return (
@@ -333,7 +333,8 @@ export const AdminUsersView = () => {
                   setFormState((prev) => ({ ...prev, password: event.target.value }));
                   setFormError('');
                 }}
-                placeholder="Minimal 6 karakter"
+                placeholder="Minimal 8 karakter"
+                minLength={8}
                 className="ct-input"
                 required
               />

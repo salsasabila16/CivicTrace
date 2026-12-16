@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Camera, X } from 'lucide-react';
 import { BANJAR_DISTRICTS } from '../../data/seedData';
+import { compressImageFile } from '../../utils/compressImage';
 
 const CATEGORIES = ['Jalan', 'Jembatan', 'Drainase', 'Lampu Jalan', 'Trotoar'];
 const CONDITIONS = [
@@ -23,6 +24,7 @@ export function EditReportModal({ entry, onClose, onSave }) {
   const [photoName, setPhotoName] = useState('');
   const [fieldErrors, setFieldErrors] = useState({});
   const [errorMsg, setErrorMsg] = useState('');
+  const [saving, setSaving] = useState(false);
 
   const fileInputRef = useRef(null);
   const locRef = useRef(null);
@@ -47,7 +49,7 @@ export function EditReportModal({ entry, onClose, onSave }) {
     });
   };
 
-  const handlePhotoChange = (file) => {
+  const handlePhotoChange = async (file) => {
     if (!file) return;
     if (!file.type.startsWith('image/')) {
       setErrorMsg('File harus berupa gambar (JPG, PNG, atau WebP).');
@@ -59,18 +61,18 @@ export function EditReportModal({ entry, onClose, onSave }) {
     }
     setErrorMsg('');
     clearFieldError('photoUrl');
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        setPhotoUrl(reader.result);
-        setPhotoName(file.name);
-      }
-    };
-    reader.readAsDataURL(file);
+    try {
+      const compressed = await compressImageFile(file);
+      setPhotoUrl(compressed);
+      setPhotoName(file.name);
+    } catch {
+      setErrorMsg('Gagal memproses file gambar.');
+    }
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
+    if (saving) return;
     setErrorMsg('');
 
     const nextErrors = {};
@@ -94,21 +96,26 @@ export function EditReportModal({ entry, onClose, onSave }) {
       return;
     }
 
-    const res = onSave({
-      locationName: locationName.trim(),
-      district,
-      address: address.trim() || locationName.trim(),
-      category,
-      condition,
-      title: title.trim(),
-      description: description.trim(),
-      photoUrl,
-    });
-    if (res && res.ok === false) {
-      setErrorMsg(res.error || 'Laporan tidak dapat diperbarui.');
-      return;
+    setSaving(true);
+    try {
+      const res = await onSave({
+        locationName: locationName.trim(),
+        district,
+        address: address.trim() || locationName.trim(),
+        category,
+        condition,
+        title: title.trim(),
+        description: description.trim(),
+        photoUrl,
+      });
+      if (res && res.ok === false) {
+        setErrorMsg(res.error || 'Laporan tidak dapat diperbarui.');
+        return;
+      }
+      onClose();
+    } finally {
+      setSaving(false);
     }
-    onClose();
   };
 
   return (

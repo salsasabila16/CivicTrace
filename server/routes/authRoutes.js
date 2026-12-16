@@ -9,6 +9,7 @@ import {
 import { requireAuth, requireCsrf } from '../middleware/authenticate.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import {
+  changePassword,
   forgotPassword,
   getConfig,
   login,
@@ -16,6 +17,7 @@ import {
   me,
   register,
   resetPassword,
+  updateProfile,
 } from '../controllers/authController.js';
 import {
   loginLimiter,
@@ -32,6 +34,8 @@ authRouter.post('/register', registerLimiter, validateBody(registerSchema), asyn
 
 authRouter.post('/logout', requireAuth, requireCsrf, logout);
 authRouter.get('/me', requireAuth, me);
+authRouter.patch('/profile', requireAuth, requireCsrf, asyncHandler(updateProfile));
+authRouter.post('/change-password', requireAuth, requireCsrf, asyncHandler(changePassword));
 
 authRouter.post(
   '/forgot-password',

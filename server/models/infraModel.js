@@ -34,7 +34,7 @@ function mapRow(row) {
 }
 
 export async function listInfrastructures() {
-  const rows = await query(`SELECT ${COLUMNS} FROM infrastructures ORDER BY name ASC`);
+  const rows = await query(`SELECT ${COLUMNS} FROM infrastructures ORDER BY created_at DESC, name ASC`);
   return rows.map(mapRow);
 }
 

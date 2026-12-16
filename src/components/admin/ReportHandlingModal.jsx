@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { AlertCircle, Camera, ImageOff, Lock, Save } from 'lucide-react';
 import { Modal, formatDateId } from './adminUi';
+import { compressImageFile } from '../../utils/compressImage';
 
 const HANDLING_STATUSES = [
   { id: 'Diverifikasi', label: 'Diverifikasi' },
@@ -30,24 +31,23 @@ export function ReportHandlingModal({ report, onClose, onSave }) {
 
   if (!report) return null;
 
-  const handlePhotoUpload = (file) => {
+  const handlePhotoUpload = async (file) => {
     if (!file) return;
     setError('');
     if (!file.type.startsWith('image/')) {
       setError('File harus berupa gambar (JPG, PNG, atau WebP).');
       return;
     }
-    if (file.size > 4 * 1024 * 1024) {
-      setError('Ukuran foto bukti maksimal 4 MB.');
+    if (file.size > 5 * 1024 * 1024) {
+      setError('Ukuran foto bukti maksimal 5 MB.');
       return;
     }
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        setAfterPhotoUrl(reader.result);
-      }
-    };
-    reader.readAsDataURL(file);
+    try {
+      const compressed = await compressImageFile(file);
+      setAfterPhotoUrl(compressed);
+    } catch {
+      setError('Gagal memproses file foto bukti.');
+    }
   };
 
   const handleSubmit = (event) => {

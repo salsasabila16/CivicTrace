@@ -34,6 +34,22 @@ export async function findUserByEmail(email) {
   );
 }
 
+export async function listUsers() {
+  const rows = await query(`SELECT ${USER_COLUMNS} FROM users ORDER BY created_at DESC`);
+  return rows.map(mapUser);
+}
+
+export async function countActiveAdmins() {
+  const row = await queryOne(
+    `SELECT COUNT(*)::int AS total FROM users WHERE role = 'admin' AND account_status = 'active'`,
+  );
+  return Number(row?.total || 0);
+}
+
+export async function deleteUserById(id) {
+  await query('DELETE FROM users WHERE id = $1', [id]);
+}
+
 async function usernameExists(username) {
   const row = await queryOne('SELECT 1 AS found FROM users WHERE LOWER(username) = $1', [
     String(username || '').toLowerCase(),
