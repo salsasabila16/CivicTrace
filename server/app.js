@@ -23,11 +23,24 @@ export function createApp() {
     }),
   );
 
+  function isAllowedOrigin(origin) {
+    if (!origin) return true;
+    return config.frontendOrigins.some((allowed) => {
+      if (allowed === origin) return true;
+      if (allowed.includes('*')) {
+        const escaped = allowed
+          .replace(/[.+?^${}()|[\]\\]/g, '\\$&')
+          .replace(/\\\*/g, '[^/]+');
+        return new RegExp(`^${escaped}$`, 'i').test(origin);
+      }
+      return false;
+    });
+  }
+
   app.use(
     cors({
       origin(origin, callback) {
-        if (!origin) return callback(null, true);
-        if (config.frontendOrigins.includes(origin)) return callback(null, true);
+        if (isAllowedOrigin(origin)) return callback(null, true);
         return callback(null, false);
       },
       credentials: true,
