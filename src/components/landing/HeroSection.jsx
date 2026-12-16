@@ -268,20 +268,18 @@ export const HeroSection = () => {
 
           <motion.h1
             {...fadeUp(0.06)}
-            className="mt-10 text-[30px] font-extrabold leading-[1.1] tracking-[-0.03em] text-[#0b1b31] sm:text-[38px] lg:whitespace-nowrap lg:text-[clamp(36px,3.9vw,52px)]"
+            className="mt-8 max-w-4xl text-[30px] font-extrabold leading-[1.12] tracking-[-0.03em] text-[#0b1b31] sm:mt-10 sm:text-[40px] lg:text-[clamp(38px,4vw,52px)]"
           >
-            Satu lokasi, satu riwayat yang{' '}
-            <span className="text-blue-500">transparan.</span>
+            Laporkan kerusakan, pantau sampai selesai.
           </motion.h1>
 
           <motion.p
             {...fadeUp(0.12)}
-            className="mt-8 max-w-[850px] text-base leading-relaxed text-[#5b6b80] sm:text-lg"
+            className="mt-6 max-w-2xl text-base leading-relaxed text-[#5b6b80] sm:mt-7 sm:text-lg"
             style={{ lineHeight: 1.7 }}
           >
-            CivicTrace merapikan catatan kondisi, riwayat kerusakan, dan status penanganan
-            infrastruktur publik Kota Banjar ke dalam satu alur yang mudah dipahami warga
-            maupun pengelola.
+            Laporkan jalan berlubang, jembatan, atau fasilitas umum rusak di Kota Banjar,
+            lalu ikuti progres perbaikannya lengkap dengan bukti foto sebelum dan sesudah.
           </motion.p>
 
           <motion.div {...fadeUp(0.18)} className="mt-8">
