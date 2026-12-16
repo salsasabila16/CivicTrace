@@ -268,9 +268,9 @@ export const HeroSection = () => {
 
           <motion.h1
             {...fadeUp(0.06)}
-            className="mt-8 max-w-4xl text-[30px] font-extrabold leading-[1.12] tracking-[-0.03em] text-[#0b1b31] sm:mt-10 sm:text-[40px] lg:text-[clamp(38px,4vw,52px)]"
+            className="mt-8 max-w-4xl text-[26px] font-extrabold leading-[1.18] tracking-[-0.025em] text-[#0b1b31] sm:mt-9 sm:text-[34px] lg:text-[42px]"
           >
-            Laporkan kerusakan, pantau sampai selesai.
+            Platform Terpadu Pemantauan dan Penanganan Infrastruktur Publik Kota Banjar
           </motion.h1>
 
           <motion.p
