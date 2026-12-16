@@ -9,6 +9,7 @@ import { CitizenHeroBanner } from './components/dashboard/CitizenHeroBanner';
 import { CitizenReportFormView } from './components/dashboard/CitizenReportFormView';
 import { CitizenMyReportsView } from './components/dashboard/CitizenMyReportsView';
 import { CitizenProofView } from './components/dashboard/CitizenProofView';
+import LaporanUlasanView from './components/dashboard/LaporanUlasanView';
 import { InfrastructureDetailView } from './components/dashboard/InfrastructureDetailView';
 import { LoginRequiredGate } from './components/dashboard/LoginRequiredGate';
 import { AdminLayout } from './components/admin/AdminLayout';
@@ -21,7 +22,7 @@ import { AdminHistoryView } from './components/admin/AdminHistoryView';
 import { AdminUsersView } from './components/admin/AdminUsersView';
 import { AdminSettingsView } from './components/admin/AdminSettingsView';
 
-const CITIZEN_BANNER_TABS = new Set(['report-form', 'citizen-reports', 'my-reports', 'proof']);
+const CITIZEN_BANNER_TABS = new Set(['report-form', 'citizen-reports', 'my-reports', 'proof', 'review-report']);
 
 export default function App() {
   const { activeView, activeTab, isAdmin, accessMode, setActiveTab, navigateToLogin } = useCivic();
@@ -40,7 +41,11 @@ export default function App() {
 
   const normalizedCitizenTab =
     activeTab === 'citizen-reports' || activeTab === 'documentation' ? 'report-form' : activeTab;
-  const isGuestGated = accessMode === 'guest' && normalizedCitizenTab !== 'proof' && normalizedCitizenTab !== 'detail';
+  const isGuestGated =
+    accessMode === 'guest' &&
+    normalizedCitizenTab !== 'proof' &&
+    normalizedCitizenTab !== 'review-report' &&
+    normalizedCitizenTab !== 'detail';
   const showSharedCitizenBanner = !isGuestGated && CITIZEN_BANNER_TABS.has(normalizedCitizenTab);
 
   const getCitizenBannerProps = () => {
@@ -59,6 +64,17 @@ export default function App() {
         title: 'Bukti Penanganan',
         subtitle:
           'Dokumentasi sebelum dan sesudah perbaikan infrastruktur yang telah selesai dikerjakan di Kota Banjar.',
+        ctaLabel: accessMode === 'guest' ? 'Login untuk Melapor' : 'Buat Laporan Baru',
+        ctaIcon: Plus,
+        onCtaClick:
+          accessMode === 'guest' ? navigateToLogin : () => setActiveTab('report-form'),
+      };
+    }
+    if (normalizedCitizenTab === 'review-report') {
+      return {
+        title: 'Laporan Ulasan',
+        subtitle:
+          'Berikan penilaian dan ulasan Anda terhadap penanganan infrastruktur di Kota Banjar.',
         ctaLabel: accessMode === 'guest' ? 'Login untuk Melapor' : 'Buat Laporan Baru',
         ctaIcon: Plus,
         onCtaClick:
@@ -96,6 +112,8 @@ export default function App() {
         return <CitizenMyReportsView />;
       case 'proof':
         return <CitizenProofView />;
+      case 'review-report':
+        return <LaporanUlasanView />;
       case 'detail':
         return <InfrastructureDetailView />;
       default:

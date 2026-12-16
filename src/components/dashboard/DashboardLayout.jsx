@@ -11,6 +11,7 @@ import {
   MapPinned,
   Megaphone,
   Menu,
+  MessageSquare,
   ShieldCheck,
   X,
 } from 'lucide-react';
@@ -25,6 +26,7 @@ const CITIZEN_TABS = [
   { id: 'report-form', label: 'Lapor Kerusakan', icon: Megaphone },
   { id: 'my-reports', label: 'Status Laporan Saya', icon: FileText },
   { id: 'proof', label: 'Bukti Penanganan', icon: ImageIcon },
+  { id: 'review-report', label: 'Laporan Ulasan', icon: MessageSquare },
 ];
 
 function getInitials(name, isAdmin) {
@@ -65,18 +67,20 @@ function GuestPortalLayout({ children, normalizedTab }) {
             </button>
 
             <div
-              className="grid w-full grid-cols-3 border-b border-slate-200/90 sm:flex sm:w-auto sm:items-center sm:gap-8 sm:border-b-0"
+              className="grid w-full grid-cols-4 border-b border-slate-200/90 sm:flex sm:w-auto sm:items-center sm:gap-8 sm:border-b-0"
               role="tablist"
             >
               {CITIZEN_TABS.map((tab) => {
                 const isActive = normalizedTab === tab.id;
-                const isLocked = tab.id !== 'proof';
+                const isLocked = tab.id !== 'proof' && tab.id !== 'review-report';
                 const mobileLabel =
                   tab.id === 'report-form'
                     ? 'Lapor'
                     : tab.id === 'my-reports'
                       ? 'Status'
-                      : 'Bukti';
+                      : tab.id === 'proof'
+                        ? 'Bukti'
+                        : 'Ulasan';
                 return (
                   <button
                     key={tab.id}
@@ -439,7 +443,7 @@ function AuthenticatedDashboardLayout({ children, normalizedTab }) {
           aria-label="Navigasi cepat mobile"
           className="no-print fixed inset-x-0 bottom-0 z-40 border-t border-slate-200/80 bg-white pb-[env(safe-area-inset-bottom)] lg:hidden"
         >
-          <div className="mx-auto grid h-16 max-w-lg grid-cols-3 px-2">
+          <div className="mx-auto grid h-16 max-w-lg grid-cols-4 px-2">
             {CITIZEN_TABS.map((item) => {
               const Icon = item.icon;
               const isActive = normalizedTab === item.id;
@@ -448,7 +452,9 @@ function AuthenticatedDashboardLayout({ children, normalizedTab }) {
                   ? 'Lapor'
                   : item.id === 'my-reports'
                     ? 'Status'
-                    : 'Bukti';
+                    : item.id === 'proof'
+                      ? 'Bukti'
+                      : 'Ulasan';
               return (
                 <button
                   key={item.id}
