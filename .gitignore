@@ -8,6 +8,9 @@ dist-ssr/
 # Environment & secrets
 .env
 .env.*
+server/.env
+server/.env.*
+server/data/*.sqlite*
 !.env.example
 *.pem
 *.key

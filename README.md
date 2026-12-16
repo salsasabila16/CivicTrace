@@ -67,5 +67,4 @@ Direktori ini berisi seluruh aset identitas visual, ikon peta status, dan dokume
 - `bridge-before.jpg`: Dokumentasi jembatan sebelum perbaikan (Data Demo).
 - `bridge-after.jpg`: Dokumentasi jembatan sesudah perbaikan (Data Demo).
 - `road-before.jpg`: Dokumentasi kerusakan permukaan jalan arteri (Data Demo).
-- `drainage-before.jpg`: Dokumentasi kondisi saluran drainase tepi jalan (Data Demo).
 - `street-good-banjar.jpg`: Dokumentasi ruas jalan dalam kondisi baik (Data Demo).

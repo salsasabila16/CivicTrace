@@ -10,6 +10,7 @@ const STATUS_STYLES = {
   'Dalam Proses': { bar: '#1d5fd6', text: 'text-[#0e2f5a]' },
   'Rusak Berat': { bar: '#dc2626', text: 'text-[#991b1b]' },
   Dilaporkan: { bar: '#1d5fd6', text: 'text-[#0e2f5a]' },
+  Ditolak: { bar: '#dc2626', text: 'text-[#991b1b]' },
   Dihapus: { bar: '#dc2626', text: 'text-[#991b1b]' },
 };
 

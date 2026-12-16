@@ -46,54 +46,13 @@ const FEATURE_LINKS = [
   { label: 'Peta Infrastruktur', tab: 'map' },
   { label: 'Dokumentasi', tab: 'documentation' },
   { label: 'Analisis Data', tab: 'analytics' },
-  { label: 'Laporan', tab: 'reports' },
+  { label: 'Laporan', tab: 'citizen-reports' },
 ]
 
 const INFORMATION = [
   { key: 'prototype', label: 'Tentang Prototype' },
   { key: 'referensi', label: 'Sumber Referensi' },
   { key: 'batasan', label: 'Batasan Data Demo' },
-]
-
-function InstagramIcon() {
-  return (
-    <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
-      <rect x="3" y="3" width="18" height="18" rx="5" />
-      <circle cx="12" cy="12" r="4" />
-      <circle cx="17.4" cy="6.6" r="1" fill="currentColor" stroke="none" />
-    </svg>
-  )
-}
-
-function XIcon() {
-  return (
-    <svg viewBox="0 0 24 24" className="h-4 w-4" fill="currentColor" aria-hidden="true">
-      <path d="M18.9 2H22l-7.6 8.7L23 22h-6.5l-5.1-6.7L5.6 22H2.5l8.1-9.3L1.5 2h6.7l4.6 6.1L18.9 2Zm-1.1 18h1.8L7.1 3.9H5.2L17.8 20Z" />
-    </svg>
-  )
-}
-
-function FacebookIcon() {
-  return (
-    <svg viewBox="0 0 24 24" className="h-4 w-4" fill="currentColor" aria-hidden="true">
-      <path d="M14 9h3V6h-3c-2.2 0-4 1.8-4 4v2H7v3h3v7h3v-7h3l1-3h-4v-2c0-.6.4-1 1-1Z" />
-    </svg>
-  )
-}
-
-function LinkedInIcon() {
-  return (
-    <svg viewBox="0 0 24 24" className="h-4 w-4" fill="currentColor" aria-hidden="true">
-      <path d="M4.98 3.5A2.5 2.5 0 1 1 5 8.5a2.5 2.5 0 0 1-.02-5ZM3 9h4v12H3V9Zm6 0h3.8v1.7h.1c.5-1 1.8-2 3.7-2 3.9 0 4.6 2.4 4.6 5.6V21h-4v-6c0-1.4 0-3.3-2-3.3s-2.3 1.6-2.3 3.2V21H9V9Z" />
-    </svg>
-  )
-}
-
-const SOCIALS = [
-  { label: 'Instagram', href: 'https://www.instagram.com', Icon: InstagramIcon },
-  { label: 'X', href: 'https://x.com', Icon: XIcon },
-  { label: 'Facebook', href: 'https://www.facebook.com', Icon: FacebookIcon },
-  { label: 'LinkedIn', href: 'https://www.linkedin.com', Icon: LinkedInIcon },
 ]
 
 function LinkColumn({ title, children }) {
@@ -154,9 +113,18 @@ function Skyline() {
 }
 
 export const LandingFooter = () => {
-  const { navigateToApp } = useCivic()
+  const { activeView, navigateToApp, navigateToLanding } = useCivic()
   const [activeModal, setActiveModal] = useState(null)
   const prefersReducedMotion = useReducedMotion()
+
+  const handleFooterSection = (sectionId) => {
+    if (activeView !== 'landing') {
+      navigateToLanding()
+      window.setTimeout(() => scrollToSection(sectionId), 160)
+      return
+    }
+    scrollToSection(sectionId)
+  }
 
   useEffect(() => {
     if (!activeModal) return
@@ -182,7 +150,7 @@ export const LandingFooter = () => {
           aria-hidden="true"
         />
 
-        <div className="relative z-10 mx-auto max-w-7xl px-6 pt-16 lg:px-10 lg:pt-20">
+        <div className="ct-container relative z-10 pt-16 lg:pt-20">
 
           {/* CTA */}
           <div className="rounded-2xl border border-white/10 bg-gradient-to-r from-[#123563] to-[#0F2A50] p-6 shadow-2xl shadow-black/20 sm:p-8 lg:p-10">
@@ -208,7 +176,7 @@ export const LandingFooter = () => {
           </div>
 
           {/* FOOTER CONTENT */}
-          <div className="grid grid-cols-1 gap-10 py-14 md:grid-cols-3 lg:grid-cols-[1.5fr_1fr_1fr_1fr] lg:gap-8 lg:py-16">
+          <div className="grid grid-cols-1 gap-10 py-14 md:grid-cols-3 lg:grid-cols-[1.6fr_1fr_1fr_1fr_1fr] lg:gap-8 lg:py-16">
 
             {/* BRAND */}
             <div className="scroll-mt-24 md:col-span-3 lg:col-span-1">
@@ -222,22 +190,6 @@ export const LandingFooter = () => {
                 Platform kecerdasan infrastruktur publik untuk masa depan kota yang lebih baik.
               </p>
 
-              {/* SOCIAL MEDIA */}
-              <div className="mt-5 flex items-center gap-2.5">
-                {SOCIALS.map(({ label, href, Icon }) => (
-                  <a
-                    key={label}
-                    href={href}
-                    target="_blank"
-                    rel="noreferrer"
-                    aria-label={label}
-                    title={label}
-                    className="flex h-9 w-9 items-center justify-center rounded-full border border-white/12 bg-white/5 text-white/70 transition-colors hover:border-white/25 hover:bg-white/10 hover:text-white"
-                  >
-                    <Icon />
-                  </a>
-                ))}
-              </div>
             </div>
 
             {/* NAVIGATION */}
@@ -248,7 +200,7 @@ export const LandingFooter = () => {
                     href={`#${link.id}`}
                     onClick={(event) => {
                       event.preventDefault()
-                      scrollToSection(link.id)
+                      handleFooterSection(link.id)
                     }}
                     className="text-sm text-white/70 transition-colors hover:text-white"
                   >
@@ -286,6 +238,13 @@ export const LandingFooter = () => {
                   </button>
                 </li>
               ))}
+            </LinkColumn>
+
+            {/* CREDITS */}
+            <LinkColumn title="Dibuat Oleh">
+              <li className="text-sm text-white/70">Salsa Sabila.H</li>
+              <li className="text-sm text-white/70">Faith Haziq S.C</li>
+              <li className="text-sm text-white/70">Hadziq Nadhiril A.H</li>
             </LinkColumn>
           </div>
 
