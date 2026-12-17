@@ -1,6 +1,6 @@
 import { createApp } from './app.js';
-import { config } from './config/env.js';
-import { getDb } from './db/index.js';
+import { config, redactDatabaseUrl } from './config/env.js';
+import { closeDb, getDb } from './db/index.js';
 import { deleteExpiredSessions } from './models/sessionModel.js';
 import { buildUniqueUsername, createUser, findUserByEmail, updateUser } from './models/userModel.js';
 import { hashPassword } from './services/passwordService.js';
@@ -34,7 +34,6 @@ async function ensureBootstrapAdmin() {
 
 const app = createApp();
 
-// Open the database and run migrations at boot so failures are reported early.
 await getDb();
 await deleteExpiredSessions();
 await ensureBootstrapAdmin();
@@ -43,13 +42,25 @@ const server = app.listen(config.port, () => {
   console.info(`[auth] CivicTrace auth backend berjalan di ${config.backendUrl}`);
   console.info(`[auth] CORS origin diizinkan: ${config.frontendOrigins.join(', ')}`);
   if (!config.isProduction) {
-    console.info(`[auth] Database: ${config.databaseUrl}`);
+    console.info(`[auth] Database: ${redactDatabaseUrl(config.databaseUrl)}`);
   }
 });
 
+// Purge expired sessions hourly without keeping the event loop alive.
+const cleanupTimer = setInterval(() => {
+  deleteExpiredSessions().catch((err) => {
+    console.error('[auth] Pembersihan sesi kedaluwarsa gagal:', err?.message);
+  });
+}, 60 * 60 * 1000);
+cleanupTimer.unref();
+
 function shutdown(signal) {
   console.info(`[auth] Menerima ${signal}, menutup server.`);
-  server.close(() => process.exit(0));
+  clearInterval(cleanupTimer);
+  server.close(async () => {
+    await closeDb().catch(() => {});
+    process.exit(0);
+  });
 }
 
 process.on('SIGINT', () => shutdown('SIGINT'));

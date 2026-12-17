@@ -229,7 +229,6 @@ export const BeforeAfterSlider = ({ beforeImage, afterImage, beforeLabel = 'Sebe
             typeof document !== 'undefined' &&
             createPortal(<div role="dialog" aria-modal="true" aria-label="Inspeksi Bukti Visual" onClick={() => setIsInspectOpen(false)} className="fixed inset-0 z-[100] flex select-none items-center justify-center bg-[#06101F]/60 p-4 sm:p-6">
           <div onClick={(e) => e.stopPropagation()} className="flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-slate-200/90 bg-white text-[#0B1B31] shadow-[0_24px_64px_rgba(6,16,31,0.32)]">
-            {/* Clean Compact Header */}
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200/80 bg-white px-4 py-3 sm:px-5">
               <div className="min-w-0 flex-1">
                 <p className="truncate text-[15px] font-semibold tracking-tight text-[#0B1B31]">
@@ -260,7 +259,6 @@ export const BeforeAfterSlider = ({ beforeImage, afterImage, beforeLabel = 'Sebe
               </button>
             </div>
 
-            {/* Clean Zoomable Inspection Stage */}
             <div ref={stageRef} onWheel={handleStageWheel} onPointerDown={handleStagePointerDown} onPointerMove={handleStagePointerMove} onPointerUp={handleStagePointerUp} onPointerCancel={handleStagePointerUp} onDoubleClick={handleStageDoubleClick} className={cn('relative aspect-[16/10] max-h-[66vh] w-full touch-none overflow-hidden bg-[#0F172A]', zoom > 1 ? (isPanning ? 'cursor-grabbing' : 'cursor-grab') : 'cursor-zoom-in')}>
               <div className="relative h-full w-full" style={{
                     transform: `translate3d(${pan.x}px, ${pan.y}px, 0) scale(${zoom})`,
@@ -287,7 +285,6 @@ export const BeforeAfterSlider = ({ beforeImage, afterImage, beforeLabel = 'Sebe
               </div>
             </div>
 
-            {/* Unified Compact Control Bar */}
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200/80 bg-[#FAFBFD] px-4 py-3 sm:px-5">
               {inspectMode === 'compare' && showAfterPhoto ? (<div className="flex min-w-[200px] flex-1 items-center gap-3 sm:max-w-xs">
                   <span className="shrink-0 text-xs font-medium text-slate-600">{beforeLabel}</span>

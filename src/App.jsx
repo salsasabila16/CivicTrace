@@ -3,6 +3,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { FileText, History, LayoutDashboard, Plus, Send, Settings, ShieldCheck } from 'lucide-react';
 import { useCivic } from './context/CivicContext';
 import { LandingPage } from './components/landing/LandingPage';
+import { LandingNavbar } from './components/landing/LandingNavbar';
 import { LoginPage } from './components/auth/LoginPage';
 import { DashboardLayout } from './components/dashboard/DashboardLayout';
 import { CitizenHeroBanner } from './components/dashboard/CitizenHeroBanner';
@@ -25,7 +26,7 @@ import { AdminSettingsView } from './components/admin/AdminSettingsView';
 const CITIZEN_BANNER_TABS = new Set(['report-form', 'citizen-reports', 'my-reports', 'proof', 'review-report']);
 
 export default function App() {
-  const { activeView, activeTab, isAdmin, accessMode, setActiveTab, navigateToLogin } = useCivic();
+  const { activeView, activeTab, isAdmin, authLoading, accessMode, setActiveTab, navigateToLogin } = useCivic();
   const shouldReduceMotion = useReducedMotion();
 
   useEffect(() => {
@@ -75,10 +76,11 @@ export default function App() {
         title: 'Laporan Ulasan',
         subtitle:
           'Berikan penilaian dan ulasan Anda terhadap penanganan infrastruktur di Kota Banjar.',
-        ctaLabel: accessMode === 'guest' ? 'Login untuk Melapor' : 'Buat Laporan Baru',
-        ctaIcon: Plus,
+        ctaLabel: 'Tambah Ulasan',
         onCtaClick:
-          accessMode === 'guest' ? navigateToLogin : () => setActiveTab('report-form'),
+          accessMode === 'guest'
+            ? navigateToLogin
+            : () => window.dispatchEvent(new CustomEvent('civictrace:open-review-modal')),
       };
     }
     return {
@@ -221,8 +223,13 @@ export default function App() {
     }
   };
 
+  const showPersistentPublicNavbar =
+    activeView === 'landing' || (activeView === 'app' && accessMode === 'guest');
+
   return (
-    <AnimatePresence mode="wait">
+    <>
+      {showPersistentPublicNavbar && <LandingNavbar />}
+      <AnimatePresence mode="wait">
       {activeView === 'landing' ? (
         <motion.div
           key="view-landing"
@@ -243,6 +250,13 @@ export default function App() {
         >
           <LoginPage />
         </motion.div>
+      ) : activeView === 'admin' && authLoading ? (
+        <div
+          key="view-admin-loading"
+          className="flex min-h-screen items-center justify-center bg-[#F5F7FA] text-sm font-medium text-slate-500"
+        >
+          Memuat sesi administrator...
+        </div>
       ) : activeView === 'admin' && isAdmin ? (
         <motion.div
           key="view-admin"
@@ -253,10 +267,8 @@ export default function App() {
         >
           <AdminLayout>
             <div className="w-full space-y-5">
-              {/* Persistent identical 4K Kota Banjar hero banner across all administrator tabs */}
               <CitizenHeroBanner {...getAdminBannerProps()} />
 
-              {/* Only the content below transitions smoothly */}
               <AnimatePresence mode="wait">
                 <motion.div
                   key={`admin-${activeTab}`}
@@ -282,10 +294,8 @@ export default function App() {
           <DashboardLayout>
             {showSharedCitizenBanner ? (
               <div className="w-full space-y-5">
-                {/* Persistent identical 4K Kota Banjar hero banner across all citizen tabs */}
                 <CitizenHeroBanner {...getCitizenBannerProps()} />
 
-                {/* Only the content below transitions smoothly */}
                 <AnimatePresence mode="wait">
                   <motion.div
                     key={`tab-${normalizedCitizenTab}`}
@@ -315,5 +325,6 @@ export default function App() {
         </motion.div>
       )}
     </AnimatePresence>
+    </>
   );
 }

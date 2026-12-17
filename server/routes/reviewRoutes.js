@@ -1,14 +1,16 @@
 import { Router } from 'express';
-import { requireAuth, requireCsrf } from '../middleware/authenticate.js';
+import { optionalAuth, requireAuth, requireCsrf } from '../middleware/authenticate.js';
+import { reviewLikeLimiter } from '../middleware/rateLimit.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
-import { adjustReviewLikes, createReview, listReviews } from '../models/reviewModel.js';
+import { createReview, likeReviewOnce, listReviews } from '../models/reviewModel.js';
 
 const router = Router();
 
 router.get(
   '/',
+  optionalAuth,
   asyncHandler(async (req, res) => {
-    const reviews = await listReviews();
+    const reviews = await listReviews(req.user?.id || null);
     res.status(200).json({ reviews });
   }),
 );
@@ -67,11 +69,19 @@ router.post(
 
 router.post(
   '/:id/like',
+  requireAuth,
+  requireCsrf,
+  reviewLikeLimiter,
   asyncHandler(async (req, res) => {
-    const delta = req.body?.delta === -1 ? -1 : 1;
-    const review = await adjustReviewLikes(req.params.id, delta);
+    const { review, alreadyLiked } = await likeReviewOnce(req.params.id, req.user.id);
     if (!review) {
       return res.status(404).json({ error: { code: 'not_found', message: 'Ulasan tidak ditemukan.' } });
+    }
+    if (alreadyLiked) {
+      return res.status(409).json({
+        error: { code: 'already_liked', message: 'Anda sudah menyukai ulasan ini.' },
+        review,
+      });
     }
     res.status(200).json({ review });
   }),

@@ -361,7 +361,6 @@ export const LoginPage = () => {
 
   return (
     <div className="font-inter relative flex min-h-screen w-full items-center justify-center overflow-hidden bg-[#F4F9FF] px-4 py-8 text-[#172033] sm:px-6 lg:px-8 lg:py-10">
-      {/* Soft background canvas behind the split card */}
       <div
         aria-hidden="true"
         className="login-canvas pointer-events-none absolute inset-0 z-0 overflow-hidden"
@@ -370,15 +369,11 @@ export const LoginPage = () => {
         <div className="absolute left-[10%] bottom-[8%] h-72 w-72 rounded-full bg-[#60A5FA]/12 blur-3xl" />
       </div>
 
-      {/* Split card: photo on the left, login form on the right */}
       <div className="relative z-10 grid w-full max-w-6xl overflow-hidden rounded-[26px] border border-white/80 bg-white/85 shadow-[0_30px_80px_-40px_rgba(16,36,58,0.35)] backdrop-blur-xl lg:grid-cols-2">
-        {/* Left Section: CivicTrace Branding + photo */}
         <LoginBrandingPanel onBackToHome={navigateToLanding} />
 
-        {/* Right Section: Auth Card */}
         <main className="relative flex min-w-0 flex-col justify-center px-4 py-8 sm:px-8 lg:px-10 xl:px-12">
           <div className="relative z-10 mx-auto flex w-full max-w-[440px] flex-col">
-            {/* Photo banner on small screens */}
             <div className="relative mb-6 h-32 w-full overflow-hidden rounded-[16px] sm:h-40 lg:hidden">
               <img
                 src="/images/Banjar.jpg"
@@ -392,7 +387,6 @@ export const LoginPage = () => {
             </div>
 
             <div className="w-full">
-            {/* Card Header */}
             <div className="mb-8 text-center">
               <div className="flex justify-center">
                 <CivicLogo variant="light" size="md" />

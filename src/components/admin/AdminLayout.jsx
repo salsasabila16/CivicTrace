@@ -160,7 +160,6 @@ export const AdminLayout = ({ children }) => {
 
   const renderSidebarContent = (isMobileDrawer) => (
     <div className="relative flex h-full flex-col overflow-hidden bg-[#0D213A] text-slate-300">
-      {/* Brand Header: CivicTrace Admin / Administrator */}
       <div className="relative z-10 flex shrink-0 items-center justify-between gap-2 px-5 pb-4 pt-5">
         <button
           type="button"
@@ -202,7 +201,6 @@ export const AdminLayout = ({ children }) => {
         )}
       </div>
 
-      {/* Exact 7 Administrator Navigation Items */}
       <nav
         aria-label="Navigasi administrator"
         className="ct-scroll relative z-10 mt-3 flex-1 space-y-1 overflow-y-auto px-3.5 pb-6"
@@ -256,7 +254,6 @@ export const AdminLayout = ({ children }) => {
         })}
       </nav>
 
-      {/* Pure White Vector Architectural Illustration of Gerbang Kota Banjar */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-x-0 bottom-0 z-0 overflow-hidden opacity-85"
@@ -268,7 +265,6 @@ export const AdminLayout = ({ children }) => {
 
   return (
     <div className="flex min-h-screen bg-[#F5F7FA] text-[#0B1B31]">
-      {/* Desktop Fixed Sidebar */}
       <aside
         aria-hidden={sidebarCollapsed}
         className={cn(
@@ -281,7 +277,6 @@ export const AdminLayout = ({ children }) => {
         <div className="h-full w-[256px] shrink-0">{renderSidebarContent(false)}</div>
       </aside>
 
-      {/* Mobile Slide-Over Drawer */}
       <AnimatePresence>
         {mobileMenuOpen && (
           <div className="no-print fixed inset-0 z-50 flex lg:hidden">
@@ -308,14 +303,13 @@ export const AdminLayout = ({ children }) => {
         )}
       </AnimatePresence>
 
-      {/* Right Main Column */}
       <div
         className={cn(
           'flex min-w-0 flex-1 flex-col transition-[padding] duration-200 ease-out',
           sidebarCollapsed ? 'lg:pl-0' : 'lg:pl-[256px]',
         )}
       >
-        {/* Clean Solid White Topbar (no backdrop-blur for smooth Firefox/Zen WebRender) */}
+        {/* Keep topbar opaque (no backdrop-blur) for smooth Firefox/Zen WebRender scrolling */}
         <header className="no-print sticky top-0 z-20 flex h-14 items-center justify-between gap-3 border-b border-slate-200/70 bg-white px-3.5 sm:h-16 sm:px-6 lg:px-7">
           <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
             {!mobileMenuOpen && (
@@ -570,12 +564,10 @@ export const AdminLayout = ({ children }) => {
           </div>
         </header>
 
-        {/* Full-Width Responsive Admin Content */}
         <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 pb-24 pt-5 sm:px-6 lg:px-7 lg:pb-10 lg:pt-6">
           {children}
         </main>
 
-        {/* Solid Mobile Bottom Bar for Quick Admin Navigation */}
         <nav
           aria-label="Navigasi cepat administrator mobile"
           className="no-print fixed inset-x-0 bottom-0 z-40 border-t border-slate-200/80 bg-white pb-[env(safe-area-inset-bottom)] lg:hidden"

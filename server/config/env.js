@@ -86,11 +86,24 @@ export const config = {
   sessionTtlMs: num(process.env.SESSION_TTL_DAYS, 7) * 24 * 60 * 60 * 1000,
   sessionCookieName: trim(process.env.SESSION_COOKIE_NAME) || 'ct_session',
   passwordResetTtlMinutes: num(process.env.PASSWORD_RESET_TTL_MINUTES, 30),
-  // Only for local testing; never true in production.
   exposeDevResetLink:
     !isProduction && trim(process.env.EXPOSE_DEV_RESET_LINK) !== 'false',
   logLevel: trim(process.env.LOG_LEVEL) || (isTest ? 'silent' : 'info'),
 };
+
+export function redactDatabaseUrl(rawUrl) {
+  const value = String(rawUrl || '');
+  try {
+    const parsed = new URL(value);
+    if (parsed.username || parsed.password) {
+      parsed.username = '***';
+      parsed.password = '***';
+    }
+    return parsed.toString();
+  } catch {
+    return value.replace(/:\/\/[^@]+@/, '://***:***@');
+  }
+}
 
 // Backwards-compatible alias for older callers expecting a path.
 export const SERVER_ROOT_PATH = SERVER_ROOT;

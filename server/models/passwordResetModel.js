@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { query, queryOne, execute } from '../db/index.js';
+import { queryOne, execute, withTransaction } from '../db/index.js';
 import { config } from '../config/env.js';
 import { randomToken, sha256 } from '../utils/crypto.js';
 
@@ -10,17 +10,19 @@ export async function createPasswordReset(userId) {
     now.getTime() + config.passwordResetTtlMinutes * 60 * 1000,
   ).toISOString();
 
-  // One active reset token per user.
-  await execute(
-    'UPDATE password_resets SET used_at = $1 WHERE user_id = $2 AND used_at IS NULL',
-    [now.toISOString(), userId],
-  );
+  // Atomically invalidate prior reset tokens and issue one active token per user.
+  await withTransaction(async (client) => {
+    await client.query(
+      'UPDATE password_resets SET used_at = $1 WHERE user_id = $2 AND used_at IS NULL',
+      [now.toISOString(), userId],
+    );
 
-  await query(
-    `INSERT INTO password_resets (id, user_id, token_hash, expires_at, used_at, created_at)
-     VALUES ($1, $2, $3, $4, NULL, $5)`,
-    [randomUUID(), userId, sha256(rawToken), expiresAt, now.toISOString()],
-  );
+    await client.query(
+      `INSERT INTO password_resets (id, user_id, token_hash, expires_at, used_at, created_at)
+       VALUES ($1, $2, $3, $4, NULL, $5)`,
+      [randomUUID(), userId, sha256(rawToken), expiresAt, now.toISOString()],
+    );
+  });
 
   return { token: rawToken, expiresAt };
 }

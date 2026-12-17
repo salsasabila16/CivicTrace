@@ -18,9 +18,9 @@ import {
 import { useCivic } from '../../context/CivicContext';
 import { CivicLogo } from '../CivicLogo';
 import { BanjarArchSilhouette } from '../BanjarArchSilhouette';
-import { LandingNavbar } from '../landing/LandingNavbar';
 import { LandingFooter } from '../landing/LandingFooter';
 import { cn } from '../../utils/cn';
+import { getInitials as formatUserInitials } from '../../utils/formatters';
 
 const CITIZEN_TABS = [
   { id: 'report-form', label: 'Lapor Kerusakan', icon: Megaphone },
@@ -30,44 +30,31 @@ const CITIZEN_TABS = [
 ];
 
 function getInitials(name, isAdmin) {
-  if (isAdmin) return 'AD';
-  const clean = (name || 'Warga').trim();
-  const parts = clean.split(/\s+/).filter(Boolean);
-  if (parts.length >= 2) {
-    return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
-  }
-  return clean.slice(0, 2).toUpperCase() || 'WG';
+  return formatUserInitials(name || 'Warga', { isAdmin });
 }
 
-/**
- * Mode 1 (Belum Login / Guest):
- * Clean macOS-centered public layout keeping top LandingNavbar, TripAdvisor-style
- * horizontal 3-tab Kota Banjar navigation strip, and full LandingFooter.
- */
 function GuestPortalLayout({ children, normalizedTab }) {
   const { setActiveTab } = useCivic();
 
   return (
     <div className="flex min-h-screen flex-col bg-[#F5F7FA] text-[#0B1B31]">
-      <LandingNavbar />
-
       <div className="w-full flex-1 px-5 pb-16 pt-[92px] sm:px-8 sm:pt-[104px] lg:px-10 lg:pb-20">
         <div className="mx-auto w-full max-w-5xl">
           <nav
             aria-label="Navigasi layanan Kota Banjar"
-            className="no-print mb-6 flex flex-col gap-2.5 sm:flex-row sm:items-center sm:gap-8 sm:border-b sm:border-slate-200/90"
+            className="no-print mb-6 flex flex-col gap-2.5 md:flex-row md:items-center md:gap-6 md:border-b md:border-slate-200/90 lg:gap-8"
           >
             <button
               type="button"
               onClick={() => setActiveTab('proof')}
-              className="inline-flex shrink-0 items-center gap-2 text-[14.5px] font-bold tracking-[-0.015em] text-[#0B1B31] transition-opacity hover:opacity-80 sm:pb-3 sm:text-[15px]"
+              className="inline-flex shrink-0 items-center gap-2 whitespace-nowrap text-[14.5px] font-bold tracking-[-0.015em] text-[#0B1B31] transition-opacity hover:opacity-80 md:pb-3 md:text-[15px]"
             >
               <MapPinned className="h-[18px] w-[18px] shrink-0 text-[#0B1B31]" strokeWidth={2} />
               <span>Kota Banjar</span>
             </button>
 
             <div
-              className="grid w-full grid-cols-4 border-b border-slate-200/90 sm:flex sm:w-auto sm:items-center sm:gap-8 sm:border-b-0"
+              className="grid w-full grid-cols-4 border-b border-slate-200/90 md:flex md:w-auto md:items-center md:gap-6 md:border-b-0 lg:gap-8"
               role="tablist"
             >
               {CITIZEN_TABS.map((tab) => {
@@ -89,14 +76,30 @@ function GuestPortalLayout({ children, normalizedTab }) {
                     aria-selected={isActive}
                     onClick={() => setActiveTab(tab.id)}
                     className={cn(
-                      'relative inline-flex items-center justify-center gap-1.5 border-b-[2px] pb-2.5 pt-1 text-[13px] transition-colors sm:shrink-0 sm:justify-start sm:pb-3 sm:pt-0 sm:text-[14.5px]',
+                      'relative inline-flex items-center justify-center gap-1.5 whitespace-nowrap border-b-[2px] pb-2.5 pt-1 text-[13px] transition-colors md:shrink-0 md:justify-start md:pb-3 md:pt-0 md:text-[14.5px]',
                       isActive
                         ? 'border-[#0B1B31] font-bold text-[#0B1B31]'
                         : 'border-transparent font-medium text-slate-500 hover:border-slate-300 hover:text-[#0B1B31]',
                     )}
                   >
-                    <span className="sm:hidden">{mobileLabel}</span>
-                    <span className="hidden sm:inline">{tab.label}</span>
+                    <span className="inline-grid md:hidden">
+                      <span
+                        className="invisible col-start-1 row-start-1 select-none font-bold"
+                        aria-hidden="true"
+                      >
+                        {mobileLabel}
+                      </span>
+                      <span className="col-start-1 row-start-1">{mobileLabel}</span>
+                    </span>
+                    <span className="hidden md:inline-grid">
+                      <span
+                        className="invisible col-start-1 row-start-1 select-none font-bold"
+                        aria-hidden="true"
+                      >
+                        {tab.label}
+                      </span>
+                      <span className="col-start-1 row-start-1">{tab.label}</span>
+                    </span>
                     {isLocked && (
                       <Lock
                         className="h-3.5 w-3.5 shrink-0 text-slate-400"
@@ -119,11 +122,6 @@ function GuestPortalLayout({ children, normalizedTab }) {
   );
 }
 
-/**
- * Mode 2 (Sudah Login / Pengguna):
- * Full Citizen Dashboard with deep-navy #0D213A sidebar, pure-white vector
- * Gerbang Kota Banjar silhouette, solid white topbar, and responsive mobile nav.
- */
 function AuthenticatedDashboardLayout({ children, normalizedTab }) {
   const {
     authUser,
@@ -174,7 +172,6 @@ function AuthenticatedDashboardLayout({ children, normalizedTab }) {
 
   const renderSidebarContent = (isMobileDrawer) => (
     <div className="relative flex h-full flex-col overflow-hidden bg-[#0D213A] text-slate-300">
-      {/* Brand Header */}
       <div className="relative z-10 flex shrink-0 items-center justify-between gap-2 px-5 pb-4 pt-5">
         <button
           type="button"
@@ -216,7 +213,6 @@ function AuthenticatedDashboardLayout({ children, normalizedTab }) {
         )}
       </div>
 
-      {/* Main Navigation */}
       <nav
         aria-label="Navigasi utama"
         className="ct-scroll relative z-10 mt-4 flex-1 space-y-1.5 overflow-y-auto px-3.5"
@@ -260,7 +256,6 @@ function AuthenticatedDashboardLayout({ children, normalizedTab }) {
         })}
       </nav>
 
-      {/* Pure White Vector Architectural Illustration of Gerbang Kota Banjar */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-x-0 bottom-0 z-0 overflow-hidden"
@@ -272,7 +267,6 @@ function AuthenticatedDashboardLayout({ children, normalizedTab }) {
 
   return (
     <div className="flex min-h-screen bg-[#F5F7FA] text-[#0B1B31]">
-      {/* Desktop Fixed Sidebar */}
       <aside
         aria-hidden={sidebarCollapsed}
         className={cn(
@@ -285,7 +279,6 @@ function AuthenticatedDashboardLayout({ children, normalizedTab }) {
         <div className="h-full w-[256px] shrink-0">{renderSidebarContent(false)}</div>
       </aside>
 
-      {/* Mobile Slide-Over Drawer */}
       <AnimatePresence>
         {mobileMenuOpen && (
           <div className="no-print fixed inset-0 z-50 flex lg:hidden">
@@ -312,14 +305,13 @@ function AuthenticatedDashboardLayout({ children, normalizedTab }) {
         )}
       </AnimatePresence>
 
-      {/* Right Main Column */}
       <div
         className={cn(
           'flex min-w-0 flex-1 flex-col transition-[padding] duration-200 ease-out',
           sidebarCollapsed ? 'lg:pl-0' : 'lg:pl-[256px]',
         )}
       >
-        {/* Solid White Topbar (zero backdrop-blur for smooth Firefox/Zen WebRender) */}
+        {/* Keep topbar opaque (no backdrop-blur) for smooth Firefox/Zen WebRender scrolling */}
         <header className="no-print sticky top-0 z-20 flex h-14 items-center justify-between gap-3 border-b border-slate-200/70 bg-white px-3.5 sm:h-16 sm:px-6 lg:px-7">
           <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
             {!mobileMenuOpen && (
@@ -435,12 +427,10 @@ function AuthenticatedDashboardLayout({ children, normalizedTab }) {
           </div>
         </header>
 
-        {/* Full-Width Responsive Dashboard Main Container */}
         <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 pb-24 pt-5 sm:px-6 lg:px-7 lg:pb-10 lg:pt-6">
           {children}
         </main>
 
-        {/* Solid Mobile Bottom Bar */}
         <nav
           aria-label="Navigasi cepat mobile"
           className="no-print fixed inset-x-0 bottom-0 z-40 border-t border-slate-200/80 bg-white pb-[env(safe-area-inset-bottom)] lg:hidden"
@@ -491,7 +481,9 @@ export const DashboardLayout = ({ children }) => {
     activeTab === 'citizen-reports' || activeTab === 'documentation'
       ? 'report-form'
       : activeTab === 'detail'
-        ? 'my-reports'
+        ? accessMode === 'guest'
+          ? 'proof'
+          : 'my-reports'
         : activeTab;
 
   if (accessMode === 'guest') {

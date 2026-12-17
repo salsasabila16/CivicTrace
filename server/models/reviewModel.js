@@ -1,9 +1,9 @@
 import { randomUUID } from 'node:crypto';
-import { query, queryOne } from '../db/index.js';
+import { query, queryOne, withTransaction } from '../db/index.js';
 
-const REVIEW_COLUMNS = `id, user_id AS "userId", name, rating, comment, location, address, district,
-  report_title AS "reportTitle", report_description AS "reportDescription",
-  report_date AS "reportDate", likes, created_at AS "createdAt"`;
+const REVIEW_COLUMNS = `r.id, r.user_id AS "userId", r.name, r.rating, r.comment, r.location, r.address, r.district,
+  r.report_title AS "reportTitle", r.report_description AS "reportDescription",
+  r.report_date AS "reportDate", r.likes, r.created_at AS "createdAt"`;
 
 function mapReview(row) {
   if (!row) return null;
@@ -21,17 +21,52 @@ function mapReview(row) {
     reportDescription: row.reportDescription || '',
     reportDate: row.reportDate || '',
     likes: Number(row.likes) || 0,
+    likedByMe: Boolean(row.likedByMe),
     createdAt: row.createdAt,
   };
 }
 
-export async function listReviews() {
-  const rows = await query(`SELECT ${REVIEW_COLUMNS} FROM reviews ORDER BY created_at DESC`);
+export async function listReviews(viewerUserId = null) {
+  if (viewerUserId) {
+    const rows = await query(
+      `SELECT ${REVIEW_COLUMNS}, (rl.user_id IS NOT NULL) AS "likedByMe"
+       FROM reviews r
+       LEFT JOIN review_likes rl
+         ON rl.review_id = r.id AND rl.user_id = $1
+       ORDER BY r.created_at DESC`,
+      [viewerUserId],
+    );
+    return rows.map(mapReview);
+  }
+  const rows = await query(
+    `SELECT ${REVIEW_COLUMNS}, FALSE AS "likedByMe"
+     FROM reviews r
+     ORDER BY r.created_at DESC`,
+  );
   return rows.map(mapReview);
 }
 
-export async function findReviewById(id) {
-  return mapReview(await queryOne(`SELECT ${REVIEW_COLUMNS} FROM reviews WHERE id = $1`, [id]));
+export async function findReviewById(id, viewerUserId = null) {
+  if (viewerUserId) {
+    return mapReview(
+      await queryOne(
+        `SELECT ${REVIEW_COLUMNS}, (rl.user_id IS NOT NULL) AS "likedByMe"
+         FROM reviews r
+         LEFT JOIN review_likes rl
+           ON rl.review_id = r.id AND rl.user_id = $2
+         WHERE r.id = $1`,
+        [id, viewerUserId],
+      ),
+    );
+  }
+  return mapReview(
+    await queryOne(
+      `SELECT ${REVIEW_COLUMNS}, FALSE AS "likedByMe"
+       FROM reviews r
+       WHERE r.id = $1`,
+      [id],
+    ),
+  );
 }
 
 export async function createReview({
@@ -67,17 +102,47 @@ export async function createReview({
       now,
     ],
   );
-  return findReviewById(id);
+  return findReviewById(id, userId);
 }
 
-export async function adjustReviewLikes(id, delta) {
-  const step = delta < 0 ? -1 : 1;
-  const row = await queryOne(
-    `UPDATE reviews
-     SET likes = GREATEST(0, likes + $1)
-     WHERE id = $2
-     RETURNING ${REVIEW_COLUMNS}`,
-    [step, id],
-  );
-  return mapReview(row);
+// Each authenticated user can like a review at most once (enforced by review_likes PK).
+export async function likeReviewOnce(reviewId, userId) {
+  return withTransaction(async (client) => {
+    const existingRes = await client.query(
+      `SELECT ${REVIEW_COLUMNS} FROM reviews r WHERE r.id = $1`,
+      [reviewId],
+    );
+    const existing = existingRes.rows[0] ?? null;
+    if (!existing) {
+      return { review: null, alreadyLiked: false };
+    }
+
+    const insertedRes = await client.query(
+      `INSERT INTO review_likes (review_id, user_id, created_at)
+       VALUES ($1, $2, $3)
+       ON CONFLICT (review_id, user_id) DO NOTHING
+       RETURNING review_id`,
+      [reviewId, userId, new Date().toISOString()],
+    );
+
+    if (insertedRes.rows.length === 0) {
+      return {
+        review: mapReview({ ...existing, likedByMe: true }),
+        alreadyLiked: true,
+      };
+    }
+
+    const updatedRes = await client.query(
+      `UPDATE reviews r
+       SET likes = likes + 1
+       WHERE r.id = $1
+       RETURNING ${REVIEW_COLUMNS}`,
+      [reviewId],
+    );
+
+    return {
+      review: mapReview({ ...updatedRes.rows[0], likedByMe: true }),
+      alreadyLiked: false,
+    };
+  });
 }

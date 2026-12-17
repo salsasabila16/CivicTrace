@@ -1,33 +1,12 @@
 import React, { useMemo, useState } from 'react';
 import { Calendar, MapPin } from 'lucide-react';
 import { useCivic } from '../../context/CivicContext';
-import { BANJAR_DISTRICTS } from '../../data/seedData';
+import { BANJAR_DISTRICTS, DEFAULT_CATEGORIES } from '../../data/seedData';
+import { formatDateId } from '../../utils/formatters';
 import { BeforeAfterSlider } from '../BeforeAfterSlider';
 import { StatusIndicator } from '../StatusIndicator';
 
-const ALL_CATEGORIES = ['Semua', 'Jalan', 'Jembatan', 'Drainase', 'Lampu Jalan', 'Trotoar'];
-
-const MONTH_ID = {
-  '01': 'Jan',
-  '02': 'Feb',
-  '03': 'Mar',
-  '04': 'Apr',
-  '05': 'Mei',
-  '06': 'Jun',
-  '07': 'Jul',
-  '08': 'Agu',
-  '09': 'Sep',
-  '10': 'Okt',
-  '11': 'Nov',
-  '12': 'Des',
-};
-
-function formatDateId(iso) {
-  if (!iso) return '-';
-  const parts = iso.slice(0, 10).split('-');
-  if (parts.length !== 3) return iso;
-  return `${Number(parts[2])} ${MONTH_ID[parts[1]] ?? parts[1]} ${parts[0]}`;
-}
+const ALL_CATEGORIES = ['Semua', ...DEFAULT_CATEGORIES];
 
 export function CitizenProofView() {
   const { items, verifiedProofIds } = useCivic();
@@ -52,7 +31,6 @@ export function CitizenProofView() {
 
   return (
     <div className="w-full space-y-5 pb-12">
-      {/* Clean Unified Filter Bar */}
       {completedProofs.length > 0 && (
         <div className="flex flex-col gap-3 rounded-2xl border border-slate-200/90 bg-white p-3.5 lg:flex-row lg:items-center lg:justify-between sm:p-4">
           <div
@@ -69,10 +47,10 @@ export function CitizenProofView() {
                   role="tab"
                   aria-selected={isActive}
                   onClick={() => setSelectedCategory(cat)}
-                  className={`rounded-md px-3 py-1.5 text-xs transition-colors ${
+                  className={`rounded-md px-3 py-1.5 text-xs font-semibold transition-colors ${
                     isActive
-                      ? 'bg-white font-semibold text-[#0B1B31] ring-1 ring-slate-200/90 shadow-[0_1px_2px_rgba(11,27,49,0.06)]'
-                      : 'font-medium text-slate-500 hover:text-[#0B1B31]'
+                      ? 'bg-white text-[#0B1B31] ring-1 ring-slate-200/90 shadow-[0_1px_2px_rgba(11,27,49,0.06)]'
+                      : 'text-slate-500 hover:text-[#0B1B31]'
                   }`}
                 >
                   {cat}
@@ -97,7 +75,6 @@ export function CitizenProofView() {
         </div>
       )}
 
-      {/* Clean Minimal Empty State */}
       {completedProofs.length === 0 ? (
         <div className="rounded-2xl border border-slate-200/90 bg-white px-6 py-14 text-center">
           <h2 className="text-base font-semibold text-[#0B1B31]">
@@ -125,7 +102,6 @@ export function CitizenProofView() {
           </button>
         </div>
       ) : (
-        /* Consistent 3-Per-Row Card Grid — Completed Proofs Only */
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
           {filteredProofs.map((item) => {
             const latestNote = [...item.incidents]
@@ -137,7 +113,6 @@ export function CitizenProofView() {
                 key={item.id}
                 className="flex flex-col rounded-2xl border border-slate-200/90 bg-white transition-colors hover:border-slate-300"
               >
-                {/* Clean 16:10 Interactive Before/After Header */}
                 <BeforeAfterSlider
                   beforeImage={item.beforePhotoUrl}
                   afterImage={item.afterPhotoUrl}
@@ -150,7 +125,6 @@ export function CitizenProofView() {
                   className="aspect-[16/10] rounded-b-none rounded-t-2xl border-0 border-b border-slate-100 shadow-none"
                 />
 
-                {/* Structured Body with Bottom-Locked Location */}
                 <div className="flex flex-1 flex-col p-5">
                   <div className="flex items-center justify-between gap-2">
                     <StatusIndicator status="Selesai" />
@@ -176,7 +150,6 @@ export function CitizenProofView() {
                   </div>
                 </div>
 
-                {/* Clean Card Footer */}
                 <div className="flex items-center justify-between gap-2 rounded-b-2xl border-t border-slate-100 bg-[#FAFBFD] px-5 py-3 text-xs text-slate-500">
                   <span className="inline-flex items-center gap-1.5 tabular-nums">
                     <Calendar className="h-3.5 w-3.5 text-slate-400" />

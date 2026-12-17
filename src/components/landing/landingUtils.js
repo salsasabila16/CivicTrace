@@ -24,30 +24,7 @@ export const CONDITION_STYLES = {
         pinRing: 'rgba(239, 68, 68, 0.22)',
     },
 };
-const SHORT_MONTHS = [
-    'Jan',
-    'Feb',
-    'Mar',
-    'Apr',
-    'Mei',
-    'Jun',
-    'Jul',
-    'Agu',
-    'Sep',
-    'Okt',
-    'Nov',
-    'Des',
-];
-export function formatDateId(isoDate) {
-    const parts = isoDate.split('-');
-    if (parts.length !== 3)
-        return isoDate;
-    const year = parts[0];
-    const monthIdx = Number(parts[1]) - 1;
-    const day = Number(parts[2]);
-    const monthName = SHORT_MONTHS[monthIdx] ?? parts[1];
-    return `${day} ${monthName} ${year}`;
-}
+export { formatDateId } from '../../utils/formatters';
 /**
  * Projects lat/lng coordinates of infrastructure items onto a 2D map preview frame
  * while keeping pins inside safe visible bounds away from overlays and edges.

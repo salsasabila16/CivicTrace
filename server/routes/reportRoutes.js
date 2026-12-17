@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { requireAuth, requireRole } from '../middleware/authenticate.js';
+import { requireAuth, requireCsrf, requireRole } from '../middleware/authenticate.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import {
   createReport,
@@ -20,7 +20,7 @@ router.get('/', asyncHandler(async (req, res) => {
   res.status(200).json({ reports });
 }));
 
-router.post('/', asyncHandler(async (req, res) => {
+router.post('/', requireCsrf, asyncHandler(async (req, res) => {
   const { title, description, status } = req.body || {};
   if (!title || String(title).trim().length === 0) {
     return res.status(422).json({ error: { code: 'validation_error', message: 'Judul wajib diisi.' } });
@@ -79,7 +79,7 @@ router.get('/:id', asyncHandler(async (req, res) => {
   res.status(200).json({ report });
 }));
 
-router.patch('/:id', asyncHandler(async (req, res) => {
+router.patch('/:id', requireCsrf, asyncHandler(async (req, res) => {
   const isAdmin = req.user.role === 'admin';
   const result = await updateReport(req.params.id, req.body || {}, req.user.id, isAdmin);
   if (!result.ok) {
@@ -89,7 +89,7 @@ router.patch('/:id', asyncHandler(async (req, res) => {
   res.status(200).json({ report: result.report });
 }));
 
-router.delete('/:id', asyncHandler(async (req, res) => {
+router.delete('/:id', requireCsrf, asyncHandler(async (req, res) => {
   const isAdmin = req.user.role === 'admin';
   const result = await deleteReport(req.params.id, req.user.id, isAdmin);
   if (!result.ok) {

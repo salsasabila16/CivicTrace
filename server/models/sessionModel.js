@@ -70,6 +70,17 @@ export async function revokeAllUserSessions(userId) {
   );
 }
 
+export async function revokeOtherUserSessions(userId, keepSessionId) {
+  if (!keepSessionId) {
+    await revokeAllUserSessions(userId);
+    return;
+  }
+  await execute(
+    'UPDATE sessions SET revoked_at = $1 WHERE user_id = $2 AND id <> $3 AND revoked_at IS NULL',
+    [new Date().toISOString(), userId, keepSessionId],
+  );
+}
+
 export async function deleteExpiredSessions() {
   await execute(
     'DELETE FROM sessions WHERE expires_at <= $1 OR revoked_at IS NOT NULL',

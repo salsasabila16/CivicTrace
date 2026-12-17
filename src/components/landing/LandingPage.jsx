@@ -1,6 +1,5 @@
 import React from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
-import { LandingNavbar } from './LandingNavbar';
 import { HeroSection } from './HeroSection';
 import { FeaturesSection } from './FeaturesSection';
 import { MapExplorerSection } from './MapExplorerSection';
@@ -39,8 +38,6 @@ export const LandingPage = () => {
       >
         Lewati ke konten utama
       </a>
-
-      <LandingNavbar />
 
       <main>
         <HeroSection />

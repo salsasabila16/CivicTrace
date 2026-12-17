@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { AlertTriangle, ArrowLeft, Calendar, Camera, Check, CheckCircle2, FilePlus2, GitBranch, History, ImageOff, Info, MapPin, Save, ShieldCheck, Trash2, Upload, } from 'lucide-react';
 import { useCivic } from '../../context/CivicContext';
 import { getDamageIncidentCount, isActiveRecurringLocation, isRecurringLocation, } from '../../data/seedData';
+import { formatDateId as formatDateIdShared } from '../../utils/formatters';
 import { BeforeAfterSlider } from '../BeforeAfterSlider';
 import { StatusIndicator } from '../StatusIndicator';
 import { Card, EmptyState, IconTile, SectionHeading } from '../ui';
@@ -38,31 +39,7 @@ const RESOLUTION_STAGES = [
 ];
 const RESOLUTION_STATUS_OPTIONS = RESOLUTION_STAGES.map((stage) => stage.id);
 const CONDITION_OPTIONS = ['Baik', 'Rusak Ringan', 'Rusak Berat'];
-function formatDateId(isoDate) {
-    if (!isoDate)
-        return '';
-    const datePart = String(isoDate).slice(0, 10);
-    const parts = datePart.split('-');
-    if (parts.length !== 3)
-        return isoDate;
-    const months = [
-        'Jan',
-        'Feb',
-        'Mar',
-        'Apr',
-        'Mei',
-        'Jun',
-        'Jul',
-        'Agu',
-        'Sep',
-        'Okt',
-        'Nov',
-        'Des',
-    ];
-    const monthIdx = parseInt(parts[1], 10) - 1;
-    const day = parseInt(parts[2], 10);
-    return `${day} ${months[monthIdx] ?? parts[1]} ${parts[0]}`;
-}
+const formatDateId = (isoDate) => formatDateIdShared(isoDate, '');
 export const InfrastructureDetailView = () => {
     const { items, selectedInfraId, appMode, navigateToApp, openInfraDetail, updateInfrastructureManagement, } = useCivic();
     const [activeTab, setActiveTab] = useState('riwayat');
@@ -419,7 +396,7 @@ export const InfrastructureDetailView = () => {
         })()}
       </Card>
 
-      {appMode === 'management' && (<form onSubmit={handleSaveManagement} className="ct-card ct-card-pad space-y-6">
+      {appMode === 'management' && item.resolutionStatus !== 'Selesai' && (<form onSubmit={handleSaveManagement} className="ct-card ct-card-pad space-y-6">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="flex items-start gap-3">
               <IconTile icon={ShieldCheck} tone="blue"/>

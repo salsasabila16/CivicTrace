@@ -113,7 +113,6 @@ export function ReportHandlingModal({ report, onClose, onSave }) {
         )}
 
         <div className="grid grid-cols-1 gap-6 md:grid-cols-12">
-          {/* Left Column: Status + Officer Note + Locked Citizen Meta */}
           <div className="flex flex-col space-y-4 md:col-span-7 md:border-r md:border-slate-100 md:pr-6">
             <div>
               <span className="mb-2 block text-xs font-semibold text-[#0B1B31]">
@@ -179,7 +178,6 @@ export function ReportHandlingModal({ report, onClose, onSave }) {
             </div>
           </div>
 
-          {/* Right Column: After Proof Photo + Read-Only Before Reference */}
           <div className="flex flex-col justify-between space-y-3.5 md:col-span-5">
             <div>
               <div className="mb-2 flex items-center justify-between gap-2">

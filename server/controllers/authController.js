@@ -13,6 +13,7 @@ import {
   sessionCookieOptions,
 } from '../middleware/authenticate.js';
 import { findUserById, toPublicUser, updateUser } from '../models/userModel.js';
+import { revokeOtherUserSessions } from '../models/sessionModel.js';
 import { hashPassword, verifyPassword } from '../services/passwordService.js';
 
 function setSessionCookie(res, session) {
@@ -115,6 +116,7 @@ export async function changePassword(req, res) {
   }
 
   await updateUser(dbUser.id, { passwordHash: await hashPassword(newPassword) });
+  await revokeOtherUserSessions(dbUser.id, req.session?.id);
   return res.status(200).json({ changed: true });
 }
 
@@ -138,5 +140,4 @@ export async function resetPassword(req, res) {
   });
 }
 
-// Re-exported for tests that need to mint a session directly.
 export { startSession };

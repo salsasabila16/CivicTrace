@@ -61,7 +61,6 @@ const FullSkyline = () => (
     preserveAspectRatio="none"
     aria-hidden="true"
   >
-    {/* Back layer */}
     <g fill="#BFD9F5" opacity="0.45">
       <rect x="0" y="120" width="60" height="140" />
       <rect x="45" y="90" width="70" height="170" />
@@ -90,7 +89,6 @@ const FullSkyline = () => (
       <rect x="1345" y="110" width="60" height="150" />
       <rect x="1395" y="95" width="45" height="165" />
     </g>
-    {/* Mid layer */}
     <g fill="#C8DEFA" opacity="0.75">
       <rect x="0" y="150" width="50" height="110" />
       <rect x="35" y="110" width="65" height="150" />
@@ -123,7 +121,6 @@ const FullSkyline = () => (
       <rect x="1305" y="80" width="80" height="180" />
       <rect x="1375" y="110" width="65" height="150" />
     </g>
-    {/* Front layer */}
     <g fill="#C8DEFA" opacity="0.95">
       <rect x="0" y="175" width="45" height="85" />
       <rect x="30" y="140" width="60" height="120" />
@@ -161,7 +158,6 @@ const FullSkyline = () => (
       <rect x="1310" y="120" width="70" height="140" />
       <rect x="1370" y="145" width="70" height="115" />
     </g>
-    {/* Window details */}
     <g fill="#FFFFFF" opacity="0.5">
       <rect x="45" y="120" width="4" height="6" />
       <rect x="55" y="120" width="4" height="6" />
@@ -236,7 +232,6 @@ export const HeroSection = () => {
         backgroundPosition: 'center center',
       }}
     >
-      {/* Abstract wave decorations at top corners */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute left-0 top-0 h-[260px] w-[52%] max-w-[640px] sm:h-[300px]"
@@ -250,7 +245,6 @@ export const HeroSection = () => {
         <TopWaveRight />
       </div>
 
-      {/* Full-width city skyline silhouette at bottom */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute bottom-0 left-0 right-0 h-[230px] w-full sm:h-[270px] lg:h-[310px] [mask-image:linear-gradient(to_top,transparent_0%,black_22%,black_100%)]"

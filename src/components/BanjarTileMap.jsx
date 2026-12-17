@@ -11,6 +11,8 @@ function getConditionPinColor(condition) {
             return '#F59E0B';
         case 'Rusak Berat':
             return '#EF4444';
+        default:
+            return '#64748B';
     }
 }
 function createTeardropPinIcon(condition, isSelected) {

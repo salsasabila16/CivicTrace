@@ -107,7 +107,6 @@ export const AdminVerificationView = () => {
         </div>
       )}
 
-      {/* Compact Filter & Tab Toolbar (no box-in-box nesting) */}
       <div className="flex flex-col gap-3 rounded-2xl border border-slate-200/90 bg-white p-3.5 sm:flex-row sm:items-center sm:justify-between sm:p-4">
         <div role="tablist" className="ct-scroll inline-flex max-w-full overflow-x-auto whitespace-nowrap rounded-lg border border-slate-200/90 bg-[#F4F6F9] p-1">
           <button
@@ -116,10 +115,10 @@ export const AdminVerificationView = () => {
             aria-selected={viewMode === 'pending'}
             onClick={() => setViewMode('pending')}
             className={cn(
-              'inline-flex items-center gap-2 rounded-md px-3.5 py-1.5 text-xs transition-colors',
+              'inline-flex items-center gap-2 rounded-md px-3.5 py-1.5 text-xs font-semibold transition-colors',
               viewMode === 'pending'
-                ? 'bg-white font-semibold text-[#0B1B31] ring-1 ring-slate-200/90 shadow-[0_1px_2px_rgba(11,27,49,0.06)]'
-                : 'font-medium text-slate-500 hover:text-[#0B1B31]',
+                ? 'bg-white text-[#0B1B31] ring-1 ring-slate-200/90 shadow-[0_1px_2px_rgba(11,27,49,0.06)]'
+                : 'text-slate-500 hover:text-[#0B1B31]',
             )}
           >
             <span>Belum Diverifikasi</span>
@@ -133,10 +132,10 @@ export const AdminVerificationView = () => {
             aria-selected={viewMode === 'reviewed'}
             onClick={() => setViewMode('reviewed')}
             className={cn(
-              'inline-flex items-center gap-2 rounded-md px-3.5 py-1.5 text-xs transition-colors',
+              'inline-flex items-center gap-2 rounded-md px-3.5 py-1.5 text-xs font-semibold transition-colors',
               viewMode === 'reviewed'
-                ? 'bg-white font-semibold text-[#0B1B31] ring-1 ring-slate-200/90 shadow-[0_1px_2px_rgba(11,27,49,0.06)]'
-                : 'font-medium text-slate-500 hover:text-[#0B1B31]',
+                ? 'bg-white text-[#0B1B31] ring-1 ring-slate-200/90 shadow-[0_1px_2px_rgba(11,27,49,0.06)]'
+                : 'text-slate-500 hover:text-[#0B1B31]',
             )}
           >
             <span>Sudah Diverifikasi / Ditolak</span>
@@ -159,7 +158,6 @@ export const AdminVerificationView = () => {
         </div>
       </div>
 
-      {/* Card Grid Review Queue (consistent with Manajemen Aduan) */}
       {filteredList.length === 0 ? (
         <Card>
           <EmptyState
@@ -184,7 +182,6 @@ export const AdminVerificationView = () => {
               key={`${report.infraId}-${report.id}`}
               className="flex flex-col rounded-2xl border border-slate-200/90 bg-white transition-colors hover:border-slate-300"
             >
-              {/* Clean 16:10 Photographic Header */}
               <div className="aspect-[16/10] w-full overflow-hidden rounded-t-2xl border-b border-slate-100 bg-slate-100">
                 {report.beforePhotoUrl ? (
                   <img
@@ -201,7 +198,6 @@ export const AdminVerificationView = () => {
                 )}
               </div>
 
-              {/* Structured Card Body */}
               <div className="flex flex-1 flex-col p-5">
                 <div className="flex items-center justify-between gap-2">
                   <ReportStatusBadge status={report.resolutionStatus} />
@@ -247,7 +243,6 @@ export const AdminVerificationView = () => {
                 )}
               </div>
 
-              {/* Clean Footer Action Bar */}
               <div className="flex items-center justify-between gap-3 rounded-b-2xl border-t border-slate-100 bg-[#FAFBFD] px-5 py-3">
                 <span className="truncate text-xs text-slate-500">
                   {report.category || report.locationCategory} · {report.condition}

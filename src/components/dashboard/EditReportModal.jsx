@@ -1,9 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Camera, X } from 'lucide-react';
-import { BANJAR_DISTRICTS } from '../../data/seedData';
+import { BANJAR_DISTRICTS, DEFAULT_CATEGORIES } from '../../data/seedData';
 import { compressImageFile } from '../../utils/compressImage';
 
-const CATEGORIES = ['Jalan', 'Jembatan', 'Drainase', 'Lampu Jalan', 'Trotoar'];
+const CATEGORIES = DEFAULT_CATEGORIES;
 const CONDITIONS = [
   { id: 'Rusak Ringan', label: 'Rusak ringan' },
   { id: 'Rusak Berat', label: 'Rusak berat' },
@@ -129,7 +129,6 @@ export function EditReportModal({ entry, onClose, onSave }) {
       }}
     >
       <div className="flex max-h-[90vh] w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl">
-        {/* Header */}
         <div className="flex items-start justify-between gap-4 border-b border-slate-200/80 px-5 py-4 sm:px-6">
           <div>
             <h2 id="edit-report-modal-title" className="text-base font-semibold text-[#0B1B31]">
@@ -149,7 +148,6 @@ export function EditReportModal({ entry, onClose, onSave }) {
           </button>
         </div>
 
-        {/* Scrollable Body */}
         <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
           <div className="space-y-4 overflow-y-auto px-5 py-5 sm:px-6">
             {errorMsg && (
@@ -339,7 +337,6 @@ export function EditReportModal({ entry, onClose, onSave }) {
             </div>
           </div>
 
-          {/* Footer */}
           <div className="flex items-center justify-end gap-2.5 border-t border-slate-200/80 bg-[#FAFBFD] px-5 py-3.5 sm:px-6">
             <button
               type="button"

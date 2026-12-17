@@ -33,6 +33,12 @@ export const passwordResetLimiter = rateLimit({
   limit: 10,
 });
 
+export const reviewLikeLimiter = rateLimit({
+  ...base,
+  windowMs: 15 * 60 * 1000,
+  limit: 60,
+});
+
 export const googleLimiter = rateLimit({
   ...base,
   windowMs: 15 * 60 * 1000,

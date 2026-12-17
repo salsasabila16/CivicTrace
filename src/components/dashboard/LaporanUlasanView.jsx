@@ -2,7 +2,6 @@ import React, { useEffect, useMemo, useState } from 'react';
 import {
   ChevronLeft,
   ChevronRight,
-  LogIn,
   MessageSquare,
   Search,
   Send,
@@ -11,26 +10,12 @@ import {
   X,
 } from 'lucide-react';
 import { useCivic } from '../../context/CivicContext';
+import { BANJAR_DISTRICTS } from '../../data/seedData';
 import { reviewsApi } from '../../lib/authApi';
-import { formatDateId } from '../shared/reportUi';
+import { formatDateId, getInitials } from '../../utils/formatters';
 import { cn } from '../../utils/cn';
 
-const KECAMATAN_OPTIONS = [
-  'Semua',
-  'Kecamatan Banjar',
-  'Kecamatan Pataruman',
-  'Kecamatan Purwaharja',
-  'Kecamatan Langensari',
-];
-
-function getInitials(name) {
-  const clean = (name || 'WG').trim();
-  const parts = clean.split(/\s+/).filter(Boolean);
-  if (parts.length >= 2) {
-    return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
-  }
-  return clean.slice(0, 2).toUpperCase() || 'WG';
-}
+const KECAMATAN_OPTIONS = ['Semua', ...BANJAR_DISTRICTS];
 
 function StarRating({ value, onChange, interactive = false, size = 'md' }) {
   const starSize = size === 'sm' ? 'h-4 w-4' : 'h-5 w-5';
@@ -68,7 +53,7 @@ export default function LaporanUlasanView() {
   const [ratingFilter, setRatingFilter] = useState('all');
   const [districtFilter, setDistrictFilter] = useState('Semua');
   const [sort, setSort] = useState('newest');
-  const [likedIds, setLikedIds] = useState({});
+  const [likingIds, setLikingIds] = useState({});
   const [page, setPage] = useState(1);
   const [showAll, setShowAll] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
@@ -101,7 +86,7 @@ export default function LaporanUlasanView() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [authUser?.id]);
 
   const stats = useMemo(() => {
     const total = reviews.length;
@@ -174,28 +159,45 @@ export default function LaporanUlasanView() {
     setPage(1);
   };
 
-  const toggleLike = async (id) => {
-    const wasLiked = Boolean(likedIds[id]);
-    const delta = wasLiked ? -1 : 1;
-    setLikedIds((prev) => ({ ...prev, [id]: !wasLiked }));
+  const handleLike = async (review) => {
+    if (!authUser) {
+      navigateToLogin();
+      return;
+    }
+    if (review.likedByMe || likingIds[review.id]) return;
+
+    setLikingIds((prev) => ({ ...prev, [review.id]: true }));
     setReviews((current) =>
-      current.map((review) =>
-        review.id === id ? { ...review, likes: Math.max(0, review.likes + delta) } : review,
+      current.map((item) =>
+        item.id === review.id ? { ...item, likes: item.likes + 1, likedByMe: true } : item,
       ),
     );
+
     try {
-      const updated = await reviewsApi.toggleLike(id, delta);
+      const updated = await reviewsApi.like(review.id);
       if (updated) {
-        setReviews((current) => current.map((r) => (r.id === updated.id ? updated : r)));
+        setReviews((current) => current.map((item) => (item.id === updated.id ? updated : item)));
       }
-    } catch {
-      // Revert optimistic update if request failed
-      setLikedIds((prev) => ({ ...prev, [id]: wasLiked }));
-      setReviews((current) =>
-        current.map((review) =>
-          review.id === id ? { ...review, likes: Math.max(0, review.likes - delta) } : review,
-        ),
-      );
+    } catch (error) {
+      if (error?.status === 409) {
+        setReviews((current) =>
+          current.map((item) =>
+            item.id === review.id ? { ...item, likes: review.likes, likedByMe: true } : item,
+          ),
+        );
+      } else {
+        setReviews((current) =>
+          current.map((item) =>
+            item.id === review.id ? { ...item, likes: review.likes, likedByMe: false } : item,
+          ),
+        );
+      }
+    } finally {
+      setLikingIds((prev) => {
+        const next = { ...prev };
+        delete next[review.id];
+        return next;
+      });
     }
   };
 
@@ -217,6 +219,12 @@ export default function LaporanUlasanView() {
     setFormError('');
     setModalOpen(true);
   };
+
+  useEffect(() => {
+    const onOpenReview = () => handleOpenModal();
+    window.addEventListener('civictrace:open-review-modal', onOpenReview);
+    return () => window.removeEventListener('civictrace:open-review-modal', onOpenReview);
+  });
 
   const handleSubmitReview = async (event) => {
     event.preventDefault();
@@ -273,7 +281,6 @@ export default function LaporanUlasanView() {
 
   return (
     <div className="space-y-6">
-      {/* Rating summary (real-time from PostgreSQL) */}
       <section className="overflow-hidden rounded-2xl border border-slate-200/90 bg-white">
         <div className="grid grid-cols-2 divide-x divide-y divide-slate-200/80 sm:grid-cols-4 sm:divide-y-0">
           <div className="px-5 py-5 sm:px-6">
@@ -332,7 +339,6 @@ export default function LaporanUlasanView() {
         </div>
       </section>
 
-      {/* Filters */}
       <section className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-[0_1px_3px_rgba(13,27,46,0.04)] sm:p-5">
         <div className="grid grid-cols-1 gap-3 md:grid-cols-4">
           <div className="relative">
@@ -379,7 +385,6 @@ export default function LaporanUlasanView() {
         </div>
       </section>
 
-      {/* Review cards */}
       <section className="space-y-4">
         {loading ? (
           <div className="rounded-2xl border border-slate-200/80 bg-white px-6 py-12 text-center text-xs text-slate-500">
@@ -457,14 +462,22 @@ export default function LaporanUlasanView() {
                 <div className="mt-auto flex items-center justify-end border-t border-slate-100 pt-3">
                   <button
                     type="button"
-                    onClick={() => toggleLike(review.id)}
+                    onClick={() => handleLike(review)}
+                    disabled={Boolean(review.likedByMe || likingIds[review.id])}
+                    title={
+                      !authUser
+                        ? 'Masuk akun untuk menyukai ulasan'
+                        : review.likedByMe
+                          ? 'Anda sudah menyukai ulasan ini'
+                          : 'Sukai ulasan ini'
+                    }
                     className={cn(
                       'inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors',
-                      likedIds[review.id]
-                        ? 'border-blue-200 bg-blue-50 text-[#1D5FD6]'
-                        : 'border-slate-200 bg-white text-slate-500 hover:border-slate-300',
+                      review.likedByMe
+                        ? 'cursor-default border-blue-200 bg-blue-50 text-[#1D5FD6]'
+                        : 'border-slate-200 bg-white text-slate-500 hover:border-slate-300 hover:text-[#0B1B31]',
                     )}
-                    aria-pressed={Boolean(likedIds[review.id])}
+                    aria-pressed={Boolean(review.likedByMe)}
                   >
                     <ThumbsUp className="h-3.5 w-3.5" />
                     {review.likes}
@@ -475,7 +488,6 @@ export default function LaporanUlasanView() {
           </div>
         )}
 
-        {/* Pagination + show all */}
         {filteredReviews.length > 6 && (
           <div className="flex flex-col items-center gap-3 sm:flex-row sm:justify-between">
             {!showAll && totalPages > 1 && (
@@ -533,34 +545,6 @@ export default function LaporanUlasanView() {
         )}
       </section>
 
-      {/* CTA */}
-      <section className="rounded-2xl border border-slate-200/80 bg-[#F3F7FD] p-6 text-center sm:p-8">
-        <h2 className="text-xl font-extrabold tracking-tight text-[#102A4C] sm:text-2xl">
-          Bagikan Pendapat Anda!
-        </h2>
-        <p className="mx-auto mt-2 max-w-xl text-sm leading-relaxed text-slate-600">
-          Ulasan Anda tersimpan secara transparan dan membantu meningkatkan kualitas penanganan infrastruktur di Kota Banjar.
-        </p>
-        <button
-          type="button"
-          onClick={handleOpenModal}
-          className="mt-5 inline-flex items-center gap-2 rounded-lg bg-[#0E2F5A] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#19355F]"
-        >
-          {authUser ? (
-            <>
-              <span>Tulis Ulasan Sekarang</span>
-              <Send className="h-4 w-4" />
-            </>
-          ) : (
-            <>
-              <LogIn className="h-4 w-4" />
-              <span>Masuk untuk Menulis Ulasan</span>
-            </>
-          )}
-        </button>
-      </section>
-
-      {/* Modal */}
       {modalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#06101f]/55 p-4">
           <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl">

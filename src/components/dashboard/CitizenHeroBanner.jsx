@@ -10,12 +10,10 @@ export function CitizenHeroBanner({
 }) {
   return (
     <section className="relative flex min-h-[168px] w-full items-center overflow-hidden rounded-[20px] border border-[#DCE6F3] bg-[#EFF5FC] shadow-[0_2px_14px_rgba(11,27,49,0.05)] sm:h-[224px] lg:h-[234px]">
-      {/* Wide 4K Kota Banjar Welcome Arch photo spanning across the banner */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0"
       >
-        {/* Mobile 4K photo backdrop */}
         <picture className="block h-full w-full md:hidden">
           <source srcSet="/images/hero-skyline.webp?v=4k" type="image/webp" />
           <img
@@ -37,7 +35,6 @@ export function CitizenHeroBanner({
           }}
         />
 
-        {/* Desktop wide 4K Kota Banjar arch positioned cleanly across right 70-74% */}
         <div className="absolute inset-y-0 right-0 hidden w-[74%] md:block lg:w-[70%]">
           <picture className="block h-full w-full">
             <source srcSet="/images/hero-skyline.webp?v=4k" type="image/webp" />
@@ -54,7 +51,6 @@ export function CitizenHeroBanner({
           </picture>
         </div>
 
-        {/* Seamless ice-blue left fade blending smoothly into the wide sky & Gerbang Kota Banjar */}
         <div
           className="absolute inset-0 hidden md:block"
           style={{
@@ -63,7 +59,6 @@ export function CitizenHeroBanner({
           }}
         />
 
-        {/* Subtle diagonal light sheen across mid-banner */}
         <div
           className="absolute inset-y-0 left-[42%] hidden w-[20%] -skew-x-[25deg] md:block"
           style={{
@@ -72,7 +67,6 @@ export function CitizenHeroBanner({
           }}
         />
 
-        {/* Deep civic-blue diagonal wedge accent at bottom-right corner */}
         <div
           className="absolute bottom-0 right-0 hidden h-24 w-44 md:block"
           style={{
@@ -82,7 +76,6 @@ export function CitizenHeroBanner({
         />
       </div>
 
-      {/* Left Foreground Content — identical locked vertical rhythm across all 3 citizen pages */}
       <div className="relative z-10 flex w-full max-w-[540px] flex-col items-start justify-center px-4 py-4 sm:px-8 sm:py-5">
         <h1 className="text-[20px] font-extrabold leading-[1.18] tracking-[-0.025em] text-[#0B1B31] sm:text-[29px] lg:text-[31px]">
           {title}

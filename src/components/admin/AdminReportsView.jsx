@@ -134,7 +134,6 @@ export const AdminReportsView = () => {
         </div>
       )}
 
-      {/* Filter & Export Bar */}
       <Card className="no-print space-y-3 p-3.5 sm:p-4">
         <div className="grid grid-cols-1 gap-3 md:grid-cols-12">
           <div className="relative md:col-span-5">
@@ -221,7 +220,6 @@ export const AdminReportsView = () => {
         </div>
       </Card>
 
-      {/* Card Grid Layout */}
       {filteredReports.length === 0 ? (
         <Card className="overflow-hidden">
           <EmptyState
@@ -255,7 +253,6 @@ export const AdminReportsView = () => {
                 key={`${report.infraId}-${report.id}`}
                 className="flex flex-col overflow-hidden rounded-2xl border border-slate-200/90 bg-white transition-colors hover:border-slate-300"
               >
-                {/* Clean Photographic Header */}
                 <div className="aspect-[16/10] w-full overflow-hidden border-b border-slate-100 bg-slate-100">
                   {cardPhoto ? (
                     <img
@@ -272,7 +269,6 @@ export const AdminReportsView = () => {
                   )}
                 </div>
 
-                {/* Card Body */}
                 <div className="flex flex-1 flex-col p-5">
                   <div className="flex items-center justify-between gap-2">
                     <ReportStatusBadge status={report.resolutionStatus} />
@@ -321,15 +317,13 @@ export const AdminReportsView = () => {
                   </div>
                 </div>
 
-                {/* Card Footer */}
                 <div className="no-print flex items-center justify-between gap-2 border-t border-slate-100 bg-[#FAFBFD] px-5 py-3">
                   <span className="text-xs tabular-nums text-slate-500">
                     {formatDateId(report.date)}
                   </span>
                   <div className="flex shrink-0 items-center gap-1.5">
                     {(report.resolutionStatus === 'Diverifikasi' ||
-                      report.resolutionStatus === 'Dalam Penanganan' ||
-                      report.resolutionStatus === 'Selesai') && (
+                      report.resolutionStatus === 'Dalam Penanganan') && (
                       <button
                         type="button"
                         onClick={() => setHandlingReport(report)}
@@ -378,8 +372,7 @@ export const AdminReportsView = () => {
                   </button>
                 )}
                 {(selectedReport.resolutionStatus === 'Diverifikasi' ||
-                  selectedReport.resolutionStatus === 'Dalam Penanganan' ||
-                  selectedReport.resolutionStatus === 'Selesai') && (
+                  selectedReport.resolutionStatus === 'Dalam Penanganan') && (
                   <button
                     type="button"
                     onClick={() => {

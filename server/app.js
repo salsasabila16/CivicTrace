@@ -21,7 +21,31 @@ export function createApp() {
 
   app.use(
     helmet({
-      contentSecurityPolicy: false,
+      contentSecurityPolicy: {
+        directives: {
+          defaultSrc: ["'self'"],
+          scriptSrc: ["'self'"],
+          styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
+          fontSrc: ["'self'", 'https://fonts.gstatic.com', 'data:'],
+          imgSrc: [
+            "'self'",
+            'data:',
+            'blob:',
+            'https://*.arcgisonline.com',
+            'https://mt0.google.com',
+            'https://mt1.google.com',
+            'https://mt2.google.com',
+            'https://mt3.google.com',
+            'https://*.tile.openstreetmap.org',
+          ],
+          connectSrc: ["'self'"],
+          objectSrc: ["'none'"],
+          baseUri: ["'self'"],
+          frameAncestors: ["'none'"],
+          formAction: ["'self'"],
+        },
+      },
+      referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
       crossOriginResourcePolicy: { policy: 'cross-origin' },
     }),
   );
@@ -53,10 +77,17 @@ export function createApp() {
     }),
   );
 
-  app.use(express.json({ limit: '10mb' }));
-  app.use(express.urlencoded({ extended: false, limit: '10mb' }));
   app.use(cookieParser());
   app.use('/api', generalLimiter);
+
+  // Scoped 10MB JSON parser ONLY for infrastructure photo upload endpoints.
+  const largeJsonParser = express.json({ limit: '10mb' });
+  const defaultJsonParser = express.json({ limit: '64kb' });
+  const defaultUrlEncodedParser = express.urlencoded({ extended: false, limit: '64kb' });
+
+  app.use('/api/infrastructures', largeJsonParser);
+  app.use(defaultJsonParser);
+  app.use(defaultUrlEncodedParser);
 
   app.get('/api/health', (req, res) => {
     res.status(200).json({ status: 'ok', service: 'civictrace-auth' });

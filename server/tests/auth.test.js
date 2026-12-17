@@ -4,14 +4,11 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-// --- Test environment -------------------------------------------------------
 process.env.NODE_ENV = 'test';
 process.env.DATABASE_URL = process.env.TEST_DATABASE_URL || 'postgresql://postgres@localhost:5432/civictrace_test';
 process.env.SESSION_SECRET = 'test-session-secret-value-with-enough-length';
 process.env.FRONTEND_URL = 'http://localhost:5173';
 process.env.BACKEND_URL = 'http://localhost:4000';
-process.env.GOOGLE_CLIENT_ID = 'test-client-id.apps.googleusercontent.com';
-process.env.GOOGLE_CLIENT_SECRET = 'test-client-secret';
 
 const { createApp } = await import('../app.js');
 const { getDb, closeDb, query } = await import('../db/index.js');

@@ -2,8 +2,6 @@ import React, { createContext, useContext, useEffect, useMemo, useRef, useState,
 import {
   CATEGORIES_STORAGE_KEY,
   DEFAULT_CATEGORIES,
-  getDamageIncidentCount,
-  isActiveRecurringLocation,
 } from '../data/seedData';
 import {
   adminUsersApi,
@@ -18,47 +16,16 @@ import {
   updateCitizenReportApi,
   updateInfrastructureApi,
 } from '../lib/authApi';
+import { computeCivicMetrics } from '../utils/civicMetrics';
+import { formatTrackingCode, getTodayIso } from '../utils/formatters';
+import {
+  buildPathForState,
+  getPageTitle,
+  normalizeCitizenTab,
+  parseRouteFromLocation,
+} from '../utils/routes';
 
-const ALL_CONDITIONS = ['Baik', 'Rusak Ringan', 'Rusak Berat'];
-const MONTH_LABELS_ID = {
-  '01': 'Jan',
-  '02': 'Feb',
-  '03': 'Mar',
-  '04': 'Apr',
-  '05': 'Mei',
-  '06': 'Jun',
-  '07': 'Jul',
-  '08': 'Agu',
-  '09': 'Sep',
-  '10': 'Okt',
-  '11': 'Nov',
-  '12': 'Des',
-};
-
-function formatMonthLabel(ym) {
-  const [year, month] = ym.split('-');
-  const shortMonth = MONTH_LABELS_ID[month] ?? month;
-  return `${shortMonth} ${year}`;
-}
-
-function getTodayIso() {
-  return new Date().toISOString().slice(0, 10);
-}
-
-/**
- * Formats a deterministic citizen-friendly tracking code (e.g. CT-2026-482)
- * from an incident ID.
- */
-export function formatTrackingCode(incidentId) {
-  let hash = 0;
-  const source = String(incidentId || '');
-  for (let i = 0; i < source.length; i += 1) {
-    hash = (hash * 31 + source.charCodeAt(i)) % 900;
-  }
-  const numeric = String(100 + Math.abs(hash)).padStart(3, '0');
-  const year = new Date().getFullYear();
-  return `CT-${year}-${numeric}`;
-}
+export { formatTrackingCode };
 
 const DELETED_REPORTS_STORAGE_KEY = 'civictrace_deleted_reports_v2';
 
@@ -91,19 +58,11 @@ function clearLegacyLocalStorage() {
   }
 }
 
-function clearLoginHashIfPresent() {
-  if (typeof window === 'undefined') return;
-  if (window.location.hash === '#/login') {
-    window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}`);
+function getInitialRoute() {
+  if (typeof window === 'undefined') {
+    return { activeView: 'landing', activeTab: 'proof', selectedInfraId: null };
   }
-}
-
-function getInitialActiveView() {
-  if (typeof window === 'undefined') return 'landing';
-  if (window.location.pathname === '/login' || window.location.hash === '#/login') {
-    return 'login';
-  }
-  return 'landing';
+  return parseRouteFromLocation(window.location);
 }
 
 function loadStoredCategories() {
@@ -139,12 +98,75 @@ export const CivicProvider = ({ children }) => {
   const isAdmin = authUser?.role === 'admin';
   const accessMode = !authUser ? 'guest' : isAdmin ? 'admin' : 'user';
 
+  const initialRouteRef = useRef(null);
+  if (!initialRouteRef.current) {
+    initialRouteRef.current = getInitialRoute();
+  }
+
   const [appMode, setAppModeState] = useState('public');
-  const [activeView, setActiveView] = useState(() => getInitialActiveView());
-  const [activeTab, setActiveTab] = useState('proof');
-  const [selectedInfraId, setSelectedInfraId] = useState(null);
+  const [activeView, setActiveView] = useState(initialRouteRef.current.activeView);
+  const [activeTab, setActiveTab] = useState(initialRouteRef.current.activeTab);
+  const [selectedInfraId, setSelectedInfraId] = useState(initialRouteRef.current.selectedInfraId);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedDistrictFilter, setSelectedDistrictFilter] = useState('Semua');
+
+  const isPopstateNavRef = useRef(false);
+  const replaceNextNavRef = useRef(false);
+  const authRef = useRef({ authUser: null, isAdmin: false });
+  authRef.current = { authUser, isAdmin };
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    document.title = getPageTitle({ activeView, activeTab });
+
+    // Wait for session restoration before altering /admin/* URLs on hard reload.
+    if (authLoading && activeView === 'admin') return;
+
+    const targetPath = buildPathForState({ activeView, activeTab, selectedInfraId });
+    const preserveSearch = activeView === 'login' ? window.location.search : '';
+    const preserveHash =
+      activeView === 'landing' && window.location.hash && window.location.hash !== '#/login'
+        ? window.location.hash
+        : '';
+    const nextUrl = `${targetPath}${preserveSearch}${preserveHash}`;
+    const currentUrl = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+
+    if (isPopstateNavRef.current) {
+      isPopstateNavRef.current = false;
+      replaceNextNavRef.current = false;
+      return;
+    }
+
+    if (currentUrl !== nextUrl) {
+      if (replaceNextNavRef.current || window.location.hash === '#/login') {
+        window.history.replaceState({ activeView, activeTab, selectedInfraId }, '', nextUrl);
+      } else {
+        window.history.pushState({ activeView, activeTab, selectedInfraId }, '', nextUrl);
+      }
+    }
+    replaceNextNavRef.current = false;
+  }, [activeView, activeTab, selectedInfraId, authLoading]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return undefined;
+    const handlePopState = () => {
+      const parsed = parseRouteFromLocation(window.location);
+      if (parsed.activeView === 'admin' && !authRef.current.isAdmin) {
+        replaceNextNavRef.current = true;
+        setActiveView(authRef.current.authUser ? 'app' : 'login');
+        if (authRef.current.authUser) setActiveTab('report-form');
+        return;
+      }
+      isPopstateNavRef.current = true;
+      setActiveView(parsed.activeView);
+      setActiveTab(parsed.activeTab);
+      if (parsed.selectedInfraId) {
+        setSelectedInfraId(parsed.selectedInfraId);
+      }
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
 
   useEffect(() => {
     clearLegacyLocalStorage();
@@ -165,12 +187,10 @@ export const CivicProvider = ({ children }) => {
     }
   }, []);
 
-  // Load infrastructures from PostgreSQL on boot.
   useEffect(() => {
     refreshInfrastructures();
   }, [refreshInfrastructures]);
 
-  // Subscribe to real-time PostgreSQL infrastructure updates via SSE.
   useEffect(() => {
     const disconnect = connectInfraSSE((event) => {
       if (event?.scope === 'infrastructure' && event?.type !== 'connected') {
@@ -180,7 +200,6 @@ export const CivicProvider = ({ children }) => {
     return () => disconnect();
   }, [refreshInfrastructures]);
 
-  // Load real users from PostgreSQL whenever authenticated as Administrator.
   const refreshAdminUsers = useCallback(async () => {
     if (!isAdmin) {
       setRegisteredUsers([]);
@@ -190,7 +209,7 @@ export const CivicProvider = ({ children }) => {
       const users = await adminUsersApi.list();
       setRegisteredUsers(users);
     } catch {
-      // Ignore unauthorized/transient errors
+      // ignore transient or unauthorized fetch failures
     }
   }, [isAdmin]);
 
@@ -228,7 +247,7 @@ export const CivicProvider = ({ children }) => {
     try {
       window.localStorage.setItem(CATEGORIES_STORAGE_KEY, JSON.stringify(categories));
     } catch {
-      // Ignore storage errors
+      // storage quota or private mode
     }
   }, [categories]);
 
@@ -256,6 +275,7 @@ export const CivicProvider = ({ children }) => {
     for (const infra of items) {
       for (const inc of infra.incidents || []) {
         const matchesOwner =
+          Boolean(inc.isOwner) ||
           (uid && inc.ownerUserId && inc.ownerUserId === uid) ||
           (email && inc.reporterId && inc.reporterId.toLowerCase() === email);
         if (matchesOwner) {
@@ -844,7 +864,6 @@ export const CivicProvider = ({ children }) => {
 
   const openInfraDetail = useCallback((id) => {
     setSelectedInfraId(id);
-    clearLoginHashIfPresent();
     setActiveView('app');
     setActiveTab('detail');
   }, []);
@@ -854,8 +873,7 @@ export const CivicProvider = ({ children }) => {
       if (infraId) {
         setSelectedInfraId(infraId);
       }
-      clearLoginHashIfPresent();
-      const normalizedTab = tab === 'documentation' || tab === 'citizen-reports' ? 'report-form' : tab;
+      const normalizedTab = normalizeCitizenTab(tab);
       if (!authUser) {
         if (
           normalizedTab === 'report-form' ||
@@ -884,24 +902,20 @@ export const CivicProvider = ({ children }) => {
   );
 
   const navigateToLanding = useCallback(() => {
-    clearLoginHashIfPresent();
     setActiveView('landing');
   }, []);
 
   const navigateToLogin = useCallback(() => {
-    if (typeof window !== 'undefined' && window.location.hash !== '#/login') {
-      window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}#/login`);
-    }
     setActiveView('login');
   }, []);
 
   const navigateToAdmin = useCallback(
     (tab = 'admin-dashboard') => {
       if (!isAdmin) {
+        replaceNextNavRef.current = true;
         setActiveView(authUser ? 'app' : 'login');
         return;
       }
-      clearLoginHashIfPresent();
       setActiveTab(tab);
       setActiveView('admin');
     },
@@ -917,7 +931,6 @@ export const CivicProvider = ({ children }) => {
   );
 
   const exitAdminPreview = useCallback(() => {
-    clearLoginHashIfPresent();
     setActiveTab(authUser ? 'report-form' : 'proof');
     setActiveView('app');
   }, [authUser]);
@@ -940,7 +953,6 @@ export const CivicProvider = ({ children }) => {
     } catch {
       // Ignore storage errors
     }
-    clearLoginHashIfPresent();
     if (sessionUser.role === 'admin') {
       setActiveTab('admin-dashboard');
       setActiveView('admin');
@@ -964,9 +976,6 @@ export const CivicProvider = ({ children }) => {
     } catch {
       // Ignore storage errors
     }
-    if (typeof window !== 'undefined' && window.location.hash !== '#/login') {
-      window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}#/login`);
-    }
     setActiveView('login');
   }, []);
 
@@ -977,6 +986,7 @@ export const CivicProvider = ({ children }) => {
     const params = new URLSearchParams(window.location.search);
     const googleReturned = params.get('auth') === 'success';
     const googleError = Boolean(params.get('auth_error'));
+    const hasResetToken = params.has('reset_token');
 
     if (googleReturned) {
       params.delete('auth');
@@ -985,6 +995,7 @@ export const CivicProvider = ({ children }) => {
       window.history.replaceState(null, '', `${window.location.pathname}${search ? `?${search}` : ''}${window.location.hash}`);
     }
     if (googleError) {
+      replaceNextNavRef.current = true;
       setActiveView('login');
     }
 
@@ -995,21 +1006,35 @@ export const CivicProvider = ({ children }) => {
         setCsrfToken(result.csrfToken);
         const user = normalizeUserFromApi(result.user);
         if (!user) return;
-        let viewHint = null;
-        try {
-          viewHint = window.sessionStorage.getItem('civictrace_view_v1');
-        } catch {
-          // Ignore storage errors
-        }
-        if (googleReturned || viewHint) {
+        const sessionUser = { ...user, signedInAt: new Date().toISOString() };
+        setAuthUser(sessionUser);
+
+        const initial = initialRouteRef.current;
+        if (googleReturned) {
           loginUser(user);
           return;
         }
-        setAuthUser({ ...user, signedInAt: new Date().toISOString() });
+        if (initial.activeView === 'admin' && sessionUser.role !== 'admin') {
+          replaceNextNavRef.current = true;
+          setActiveTab('report-form');
+          setActiveView('app');
+          return;
+        }
+        if (initial.activeView === 'login' && !hasResetToken) {
+          replaceNextNavRef.current = true;
+          if (sessionUser.role === 'admin') {
+            setActiveTab('admin-dashboard');
+            setActiveView('admin');
+          } else {
+            setActiveTab('report-form');
+            setActiveView('app');
+          }
+        }
       })
       .catch((error) => {
         if (cancelled) return;
         if (googleReturned) {
+          replaceNextNavRef.current = true;
           setActiveView('login');
           return;
         }
@@ -1021,7 +1046,13 @@ export const CivicProvider = ({ children }) => {
           } catch {
             // Ignore storage errors
           }
-          setActiveView((view) => (view === 'app' || view === 'admin' ? 'login' : view));
+          setActiveView((view) => {
+            if (view === 'admin') {
+              replaceNextNavRef.current = true;
+              return 'login';
+            }
+            return view;
+          });
         }
       })
       .finally(() => {
@@ -1034,113 +1065,7 @@ export const CivicProvider = ({ children }) => {
     };
   }, [loginUser]);
 
-  const metrics = useMemo(() => {
-    const totalInfrastructures = items.length;
-    const allIncidents = items.flatMap((item) => item.incidents || []);
-    const totalIncidents = allIncidents.length;
-    const recurringCount = items.filter(isActiveRecurringLocation).length;
-    const resolvedCount = allIncidents.filter((inc) => inc.resolutionStatus === 'Selesai').length;
-    const reports = items
-      .flatMap((item) =>
-        (item.incidents || []).map((incident) => ({
-          ...incident,
-          infraId: item.id,
-          locationName: item.name,
-          address: item.address,
-          district: item.district,
-          lat: item.lat,
-          lng: item.lng,
-          locationCategory: item.category,
-          locationCondition: item.condition,
-          beforePhotoUrl: incident.photoUrl || item.beforePhotoUrl || item.thumbnailUrl,
-          afterPhotoUrl: incident.afterPhotoUrl || item.afterPhotoUrl || '',
-          beforeCaption: item.beforeCaption || '',
-          afterCaption: item.afterCaption || '',
-          trackingCode: formatTrackingCode(incident.id),
-        })),
-      )
-      .sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
-    const pendingReports = reports.filter((report) => report.resolutionStatus === 'Dilaporkan').length;
-    const inProgressReports = reports.filter(
-      (report) => report.resolutionStatus === 'Diverifikasi' || report.resolutionStatus === 'Dalam Penanganan',
-    ).length;
-    const completedReports = reports.filter((report) => report.resolutionStatus === 'Selesai').length;
-    const rejectedReports = reports.filter((report) => report.resolutionStatus === 'Ditolak').length;
-    const conditionBreakdown = ALL_CONDITIONS.map((condition) => {
-      const count = items.filter((item) => item.condition === condition).length;
-      const percentage = totalInfrastructures > 0 ? Math.round((count / totalInfrastructures) * 100) : 0;
-      return { condition, count, percentage };
-    });
-    const monthMap = new Map();
-    for (const inc of allIncidents) {
-      const ym = String(inc.date || '').slice(0, 7);
-      if (!ym) continue;
-      const current = monthMap.get(ym) ?? {
-        kerusakan: 0,
-        perbaikan: 0,
-        inspeksi: 0,
-        total: 0,
-      };
-      if (inc.type === 'Kerusakan') current.kerusakan += 1;
-      else if (inc.type === 'Perbaikan') current.perbaikan += 1;
-      else current.inspeksi += 1;
-      current.total += 1;
-      monthMap.set(ym, current);
-    }
-    const verifiedProofIds = items
-      .filter((item) => item.resolutionStatus === 'Selesai')
-      .map((item) => item.id);
-    const monthlyTrend = Array.from(monthMap.entries())
-      .sort(([a], [b]) => a.localeCompare(b))
-      .map(([month, counts]) => ({
-        month,
-        label: formatMonthLabel(month),
-        ...counts,
-      }));
-    const categoryDistribution = categories.map((category) => {
-      const matching = items.filter((item) => item.category === category);
-      return {
-        category,
-        count: matching.length,
-        incidentCount: matching.reduce((sum, item) => sum + (item.incidents?.length || 0), 0),
-      };
-    });
-    const districtMap = new Map();
-    for (const item of items) {
-      const current = districtMap.get(item.district) ?? {
-        totalLocations: 0,
-        recurringLocations: 0,
-        damageIncidents: 0,
-      };
-      current.totalLocations += 1;
-      if (isActiveRecurringLocation(item)) current.recurringLocations += 1;
-      current.damageIncidents += getDamageIncidentCount(item);
-      districtMap.set(item.district, current);
-    }
-    const districtHotspots = Array.from(districtMap.entries())
-      .map(([district, data]) => ({
-        district,
-        ...data,
-      }))
-      .sort((a, b) => b.damageIncidents - a.damageIncidents);
-    return {
-      totalInfrastructures,
-      totalIncidents,
-      totalReports: reports.length,
-      reports,
-      pendingReports,
-      inProgressReports,
-      completedReports,
-      rejectedReports,
-      recurringCount,
-      resolvedCount,
-      verifiedProofIds,
-      conditionBreakdown,
-      monthlyTrend,
-      categoryDistribution,
-      districtHotspots,
-    };
-  }, [items, categories]);
+  const metrics = useMemo(() => computeCivicMetrics(items, categories), [items, categories]);
 
   const value = useMemo(
     () => ({

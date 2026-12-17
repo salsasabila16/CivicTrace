@@ -69,6 +69,7 @@ export const AdminHandlingView = () => {
   );
 
   const openHandlingModal = (report) => {
+    if (report.resolutionStatus === 'Selesai') return;
     setActiveReport(report);
     setDraftStatus(
       HANDLING_STATUSES.includes(report.resolutionStatus)
@@ -287,14 +288,18 @@ export const AdminHandlingView = () => {
                   <span className="truncate text-[11px] text-slate-400">
                     Pelapor: {report.reporter}
                   </span>
-                  <button
-                    type="button"
-                    onClick={() => openHandlingModal(report)}
-                    className="ct-btn ct-btn-primary ct-btn-sm"
-                  >
-                    <Wrench className="h-3.5 w-3.5" />
-                    Kelola Penanganan
-                  </button>
+                  {report.resolutionStatus === 'Selesai' ? (
+                    <span className="text-xs font-medium text-slate-400">Terkunci</span>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => openHandlingModal(report)}
+                      className="ct-btn ct-btn-primary ct-btn-sm"
+                    >
+                      <Wrench className="h-3.5 w-3.5" />
+                      Kelola Penanganan
+                    </button>
+                  )}
                 </div>
               </article>
             ))}

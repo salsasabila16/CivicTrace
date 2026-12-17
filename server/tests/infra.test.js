@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 process.env.NODE_ENV = 'test';
-process.env.DATABASE_URL = process.env.TEST_DATABASE_URL || 'postgresql://mac@localhost:5432/civictrace_test';
+process.env.DATABASE_URL = process.env.TEST_DATABASE_URL || 'postgresql://postgres@localhost:5432/civictrace_test';
 process.env.SESSION_SECRET = 'test-session-secret-value-with-enough-length';
 process.env.FRONTEND_URL = 'http://localhost:5173';
 process.env.BACKEND_URL = 'http://localhost:4000';
@@ -66,4 +66,17 @@ test('only admin can create/update/delete infrastructure directly', async () => 
   const { agent: adminAgent, csrf: adminCsrf } = await loginAs('admin@test.com', 'AdminPass123');
   const created = await adminAgent.post('/api/infrastructures').set('X-CSRF-Token', adminCsrf).send({ name: 'Test Infra' }).expect(201);
   assert.equal(created.body.item.name, 'Test Infra');
+
+  // Marking Selesai locks the record against further edits
+  await adminAgent
+    .patch(`/api/infrastructures/${created.body.item.id}`)
+    .set('X-CSRF-Token', adminCsrf)
+    .send({ resolutionStatus: 'Selesai' })
+    .expect(200);
+
+  await adminAgent
+    .patch(`/api/infrastructures/${created.body.item.id}`)
+    .set('X-CSRF-Token', adminCsrf)
+    .send({ resolutionStatus: 'Dalam Penanganan' })
+    .expect(409);
 });

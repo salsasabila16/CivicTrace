@@ -44,6 +44,19 @@ export function requireRole(...allowedRoles) {
   };
 }
 
+export async function optionalAuth(req, res, next) {
+  try {
+    const found = await readSession(req);
+    if (found && found.user.accountStatus === 'active') {
+      req.user = found.user;
+      req.session = found.session;
+    }
+    return next();
+  } catch {
+    return next();
+  }
+}
+
 export async function requireAuth(req, res, next) {
   try {
     const found = await readSession(req);

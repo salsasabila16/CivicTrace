@@ -214,10 +214,9 @@ export const reviewsApi = {
     return data.review;
   },
 
-  toggleLike: async (id, delta) => {
+  like: async (id) => {
     const data = await request(`/reviews/${encodeURIComponent(id)}/like`, {
       method: 'POST',
-      body: { delta },
     });
     return data.review;
   },

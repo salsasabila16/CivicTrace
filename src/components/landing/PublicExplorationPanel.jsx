@@ -100,7 +100,6 @@ export const PublicExplorationPanel = ({ limit = 3, fullPage = false }) => {
 
   return (
     <div className="mt-10 w-full max-w-[1390px] space-y-6 text-left">
-      {/* Editorial Typographic Ledger — zero rainbow icons, zero filler sub-captions */}
       <div className="overflow-hidden rounded-2xl border border-slate-200/90 bg-white">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200/80 bg-[#FAFBFD] px-5 py-2.5 sm:px-6">
           <span className="text-xs font-medium text-slate-600">
@@ -146,7 +145,6 @@ export const PublicExplorationPanel = ({ limit = 3, fullPage = false }) => {
         </div>
       </div>
 
-      {/* Public Report & Resolution Explorer */}
       <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
         <div className="flex flex-col gap-4 px-5 pt-5 pb-4 sm:px-6 lg:flex-row lg:items-start lg:justify-between">
           <div className="min-w-0 lg:max-w-2xl">
@@ -180,7 +178,6 @@ export const PublicExplorationPanel = ({ limit = 3, fullPage = false }) => {
           </div>
         </div>
 
-        {/* Mode Tabs & Filters */}
         <div className="flex flex-col gap-3 border-y border-slate-100 bg-slate-50/60 px-5 py-3 lg:flex-row lg:items-center lg:justify-between sm:px-6">
           <div
             role="tablist"
@@ -262,7 +259,6 @@ export const PublicExplorationPanel = ({ limit = 3, fullPage = false }) => {
           </div>
         </div>
 
-        {/* Report Cards */}
         {displayedReports.length === 0 ? (
           <div className="m-5 rounded-lg border border-dashed border-slate-200 bg-slate-50/70 px-6 py-10 text-center sm:m-6">
             <p className="text-sm font-semibold text-[#102A4C]">Belum ada laporan yang sesuai filter</p>

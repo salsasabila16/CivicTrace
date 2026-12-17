@@ -1,4 +1,4 @@
-import { config } from '../config/env.js';
+import { config, redactDatabaseUrl } from '../config/env.js';
 import { buildUniqueUsername, createUser, findUserByEmail, updateUser } from '../models/userModel.js';
 import { hashPassword } from '../services/passwordService.js';
 
@@ -31,7 +31,7 @@ if (existing) {
     role: 'admin',
     accountStatus: 'active',
   });
-  console.info(`[auth] Akun admin ${email} dibuat. Database: ${config.databaseUrl}`);
+  console.info(`[auth] Akun admin ${email} dibuat. Database: ${redactDatabaseUrl(config.databaseUrl)}`);
 }
 
 process.exit(0);

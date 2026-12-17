@@ -17,12 +17,14 @@ import { StatusIndicator } from '../StatusIndicator';
 import {
   BANJAR_BOUNDS,
   BANJAR_DISTRICTS,
+  DEFAULT_CATEGORIES,
   isWithinBanjarBounds,
 } from '../../data/seedData';
 import { compressImageFile } from '../../utils/compressImage';
+import { getTodayIso } from '../../utils/formatters';
 
 const BANJAR_CENTER = [-7.3705, 108.5345];
-const CATEGORIES = ['Jalan', 'Jembatan', 'Drainase', 'Lampu Jalan', 'Trotoar'];
+const CATEGORIES = DEFAULT_CATEGORIES;
 const CONDITIONS = [
   {
     id: 'Rusak Ringan',
@@ -35,10 +37,6 @@ const CONDITIONS = [
     note: 'Berbahaya bagi pengguna jalan dan perlu penanganan segera.',
   },
 ];
-
-function getTodayIso() {
-  return new Date().toISOString().slice(0, 10);
-}
 
 const INPUT_CLASS =
   'w-full rounded-lg border border-slate-200/95 bg-white px-3.5 py-2.5 text-sm text-[#0B1B31] placeholder:text-slate-400 transition-colors focus:border-[#0E2F5A] focus:outline-none focus:ring-2 focus:ring-[#0E2F5A]/10';
@@ -324,7 +322,6 @@ export function CitizenReportFormView() {
 
   return (
     <div className="w-full space-y-5 pb-12">
-      {/* Confirmation Receipt Sheet */}
       {submittedReceipt && (
         <section
           ref={receiptRef}
@@ -414,13 +411,11 @@ export function CitizenReportFormView() {
         </div>
       )}
 
-      {/* Single Cohesive Document Sheet — Quiet Chrome, Left-Title / Right-Control Proportions */}
       <form
         id="citizen-report-form"
         onSubmit={handleSubmit}
         className="scroll-mt-20 overflow-hidden rounded-2xl border border-slate-200/90 bg-white divide-y divide-slate-200/80"
       >
-        {/* Section 1: Lokasi Kerusakan */}
         <section className="grid grid-cols-1 gap-5 p-5 sm:p-7 lg:grid-cols-12 lg:gap-8">
           <div className="lg:col-span-4">
             <h2 className="text-[15px] font-semibold tracking-tight text-[#0B1B31]">
@@ -550,7 +545,6 @@ export function CitizenReportFormView() {
           </div>
         </section>
 
-        {/* Section 2: Jenis & Tingkat Kerusakan */}
         <section className="grid grid-cols-1 gap-5 p-5 sm:p-7 lg:grid-cols-12 lg:gap-8">
           <div className="lg:col-span-4">
             <h2 className="text-[15px] font-semibold tracking-tight text-[#0B1B31]">
@@ -562,7 +556,6 @@ export function CitizenReportFormView() {
           </div>
 
           <div className="space-y-5 lg:col-span-8">
-            {/* Kategori Infrastruktur — Tactile Segmented Control */}
             <div>
               <span className="mb-2 block text-xs font-medium text-slate-700">
                 Kategori fasilitas <span className="text-red-500">*</span>
@@ -594,7 +587,6 @@ export function CitizenReportFormView() {
               </div>
             </div>
 
-            {/* Tingkat Kerusakan — Clean Joined Hairline Radio Selector (zero colored dots, zero blue glow) */}
             <div>
               <span className="mb-2 block text-xs font-medium text-slate-700">
                 Tingkat kerusakan <span className="text-red-500">*</span>
@@ -645,7 +637,6 @@ export function CitizenReportFormView() {
           </div>
         </section>
 
-        {/* Section 3: Detail & Dokumentasi */}
         <section className="grid grid-cols-1 gap-5 p-5 sm:p-7 lg:grid-cols-12 lg:gap-8">
           <div className="lg:col-span-4">
             <h2 className="text-[15px] font-semibold tracking-tight text-[#0B1B31]">
@@ -801,7 +792,6 @@ export function CitizenReportFormView() {
           </div>
         </section>
 
-        {/* Unified Action Footer Bar */}
         <div className="flex items-center justify-end bg-[#FAFBFD] px-5 py-4 sm:px-7">
           <button
             type="submit"

@@ -91,7 +91,6 @@ export const AdminHistoryView = () => {
         ))}
       </div>
 
-      {/* Standalone Filter & Tab Toolbar */}
       <div className="flex flex-col gap-3 rounded-2xl border border-slate-200/90 bg-white p-3.5 sm:flex-row sm:items-center sm:justify-between sm:p-4">
         <div role="tablist" className="inline-flex rounded-lg border border-slate-200/90 bg-[#F4F6F9] p-1">
           <button
@@ -102,7 +101,7 @@ export const AdminHistoryView = () => {
             className={
               statusFilter === 'Selesai'
                 ? 'inline-flex items-center gap-2 rounded-md bg-white px-3.5 py-1.5 text-xs font-semibold text-[#0B1B31] ring-1 ring-slate-200/90 shadow-[0_1px_2px_rgba(11,27,49,0.06)]'
-                : 'inline-flex items-center gap-2 rounded-md px-3.5 py-1.5 text-xs font-medium text-slate-500 hover:text-[#0B1B31]'
+                : 'inline-flex items-center gap-2 rounded-md px-3.5 py-1.5 text-xs font-semibold text-slate-500 hover:text-[#0B1B31]'
             }
           >
             Selesai
@@ -118,7 +117,7 @@ export const AdminHistoryView = () => {
             className={
               statusFilter === 'Ditolak'
                 ? 'inline-flex items-center gap-2 rounded-md bg-white px-3.5 py-1.5 text-xs font-semibold text-[#0B1B31] ring-1 ring-slate-200/90 shadow-[0_1px_2px_rgba(11,27,49,0.06)]'
-                : 'inline-flex items-center gap-2 rounded-md px-3.5 py-1.5 text-xs font-medium text-slate-500 hover:text-[#0B1B31]'
+                : 'inline-flex items-center gap-2 rounded-md px-3.5 py-1.5 text-xs font-semibold text-slate-500 hover:text-[#0B1B31]'
             }
           >
             Ditolak
@@ -141,7 +140,6 @@ export const AdminHistoryView = () => {
         </div>
       </div>
 
-      {/* Consistent 3-Per-Row Card Grid */}
       {filteredReports.length === 0 ? (
         <Card>
           <EmptyState
@@ -168,7 +166,6 @@ export const AdminHistoryView = () => {
                 key={`${report.infraId}-${report.id}`}
                 className="flex flex-col rounded-2xl border border-slate-200/90 bg-white transition-colors hover:border-slate-300"
               >
-                {/* Clean 16:10 Photo Header */}
                 <div className="aspect-[16/10] w-full overflow-hidden rounded-t-2xl border-b border-slate-100 bg-slate-100">
                   {coverPhoto ? (
                     <img
@@ -185,7 +182,6 @@ export const AdminHistoryView = () => {
                   )}
                 </div>
 
-                {/* Structured Body with Bottom-Locked Meta */}
                 <div className="flex flex-1 flex-col p-5">
                   <div className="flex items-center justify-between gap-2">
                     <ReportStatusBadge status={report.resolutionStatus} />
@@ -239,7 +235,6 @@ export const AdminHistoryView = () => {
                   </div>
                 </div>
 
-                {/* Expandable Timeline & Before/After Panel */}
                 {isExpanded && (
                   <div className="space-y-4 border-t border-slate-100 bg-[#FAFBFD] p-4">
                     <div>
@@ -292,7 +287,6 @@ export const AdminHistoryView = () => {
                   </div>
                 )}
 
-                {/* Card Footer — Keeps "Riwayat Status" Text + Icon Detail */}
                 <div className="flex items-center justify-between gap-2 rounded-b-2xl border-t border-slate-100 bg-[#FAFBFD] px-5 py-3">
                   <button
                     type="button"

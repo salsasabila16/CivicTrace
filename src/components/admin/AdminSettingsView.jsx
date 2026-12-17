@@ -72,7 +72,6 @@ export const AdminSettingsView = () => {
   return (
     <div className="w-full space-y-5">
       <div className="overflow-hidden rounded-2xl border border-slate-200/90 bg-white divide-y divide-slate-200/80">
-        {/* Band 1: Account Summary Bar */}
         <section className="flex flex-col gap-4 bg-[#FAFBFD] p-5 sm:p-6 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex min-w-0 items-center gap-3.5">
             <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#0E2F5A] text-sm font-semibold text-white">
@@ -115,7 +114,6 @@ export const AdminSettingsView = () => {
           </div>
         </section>
 
-        {/* Band 2: Profil Administrator */}
         <section className="grid grid-cols-1 gap-5 p-5 sm:p-6 lg:grid-cols-12 lg:gap-8">
           <div className="lg:col-span-4">
             <h2 className="text-[15px] font-semibold tracking-tight text-[#0B1B31]">
@@ -160,7 +158,6 @@ export const AdminSettingsView = () => {
           </form>
         </section>
 
-        {/* Band 3: Keamanan & Password */}
         <section className="grid grid-cols-1 gap-5 p-5 sm:p-6 lg:grid-cols-12 lg:gap-8">
           <div className="lg:col-span-4">
             <h2 className="text-[15px] font-semibold tracking-tight text-[#0B1B31]">

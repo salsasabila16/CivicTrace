@@ -356,7 +356,6 @@ export const AdminInfrastructureView = () => {
                     key={infra.id}
                     className="flex flex-col rounded-2xl border border-slate-200/90 bg-white transition-colors hover:border-slate-300"
                   >
-                    {/* Clean 16:10 Photo Header */}
                     <div className="aspect-[16/10] w-full overflow-hidden rounded-t-2xl border-b border-slate-100 bg-slate-100">
                       {photoUrl ? (
                         <img
@@ -373,7 +372,6 @@ export const AdminInfrastructureView = () => {
                       )}
                     </div>
 
-                    {/* Structured Card Body */}
                     <div className="flex flex-1 flex-col p-5">
                       <div className="flex items-center justify-between gap-2">
                         <span className="text-xs font-semibold text-[#0E2F5A]">
@@ -428,7 +426,8 @@ export const AdminInfrastructureView = () => {
                                 <ShieldCheck className="h-3.5 w-3.5 text-[#0E2F5A]" />
                                 <span>Verifikasi</span>
                               </button>
-                            ) : latestReport.resolutionStatus !== 'Ditolak' ? (
+                            ) : latestReport.resolutionStatus !== 'Ditolak' &&
+                              latestReport.resolutionStatus !== 'Selesai' ? (
                               <button
                                 type="button"
                                 onClick={() => setHandlingReport(latestReport)}
@@ -441,6 +440,11 @@ export const AdminInfrastructureView = () => {
                               <span className="text-xs font-medium text-slate-400">Terkunci</span>
                             )}
                           </div>
+                        </>
+                      ) : infra.resolutionStatus === 'Selesai' ? (
+                        <>
+                          <ReportStatusBadge status="Selesai" />
+                          <span className="text-xs font-medium text-slate-400">Terkunci</span>
                         </>
                       ) : (
                         <>
