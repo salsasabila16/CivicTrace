@@ -261,8 +261,7 @@ export const AdminVerificationView = () => {
                   </ActionTooltip>
 
                   {(report.resolutionStatus === 'Diverifikasi' ||
-                    report.resolutionStatus === 'Dalam Penanganan' ||
-                    report.resolutionStatus === 'Selesai') && (
+                    report.resolutionStatus === 'Dalam Penanganan') && (
                     <ActionTooltip label="Perbarui status & bukti" align="right">
                       <button
                         type="button"
@@ -330,7 +329,8 @@ export const AdminVerificationView = () => {
                 Terima Laporan Valid
               </button>
             </div>
-          ) : detailReport.resolutionStatus !== 'Ditolak' ? (
+          ) : detailReport.resolutionStatus !== 'Ditolak' &&
+            detailReport.resolutionStatus !== 'Selesai' ? (
             <div className="flex flex-wrap items-center justify-end gap-2">
               <button
                 type="button"

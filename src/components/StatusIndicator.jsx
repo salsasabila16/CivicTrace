@@ -10,7 +10,7 @@ const STATUS_STYLES = {
   'Dalam Proses': 'border-[#0E2F5A]/30 bg-[#E8F0F8] text-[#0B1B31]',
   Dilaporkan: 'border-slate-200/95 bg-[#F8FAFC] text-slate-600',
   'Rusak Berat': 'border-slate-300 bg-slate-100 text-[#0B1B31]',
-  Ditolak: 'border-slate-300 bg-slate-100 text-slate-700',
+  Ditolak: 'border-red-200/90 bg-red-50 text-red-700',
   Dihapus: 'border-slate-200 bg-slate-100 text-slate-600',
 };
 
