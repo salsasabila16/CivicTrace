@@ -11,6 +11,7 @@ import {
 import { realtimeBus, broadcastReportChange } from '../services/realtimeService.js';
 
 const router = Router();
+const ALLOWED_STATUSES = new Set(['Dilaporkan', 'Diverifikasi', 'Dalam Penanganan', 'Selesai', 'Ditolak']);
 
 router.use(requireAuth, requireRole('user', 'admin'));
 
@@ -22,14 +23,19 @@ router.get('/', asyncHandler(async (req, res) => {
 
 router.post('/', requireCsrf, asyncHandler(async (req, res) => {
   const { title, description, status } = req.body || {};
-  if (!title || String(title).trim().length === 0) {
+  const cleanTitle = String(title || '').trim().slice(0, 200);
+  if (!cleanTitle) {
     return res.status(422).json({ error: { code: 'validation_error', message: 'Judul wajib diisi.' } });
   }
+  const cleanDescription = description ? String(description).trim().slice(0, 3000) : null;
+  const isAdmin = req.user.role === 'admin';
+  const resolvedStatus = isAdmin && ALLOWED_STATUSES.has(status) ? status : 'Dilaporkan';
+
   const report = await createReport({
     ownerId: req.user.id,
-    title: String(title).trim(),
-    description: description ? String(description) : null,
-    status: status || 'Dilaporkan',
+    title: cleanTitle,
+    description: cleanDescription,
+    status: resolvedStatus,
   });
   broadcastReportChange({ type: 'created', reportId: report.id, ownerId: req.user.id });
   res.status(201).json({ report });
@@ -81,7 +87,23 @@ router.get('/:id', asyncHandler(async (req, res) => {
 
 router.patch('/:id', requireCsrf, asyncHandler(async (req, res) => {
   const isAdmin = req.user.role === 'admin';
-  const result = await updateReport(req.params.id, req.body || {}, req.user.id, isAdmin);
+  const body = req.body || {};
+  const sanitizedPatch = {};
+  if (body.title !== undefined) {
+    const cleanTitle = String(body.title).trim().slice(0, 200);
+    if (!cleanTitle) {
+      return res.status(422).json({ error: { code: 'validation_error', message: 'Judul wajib diisi.' } });
+    }
+    sanitizedPatch.title = cleanTitle;
+  }
+  if (body.description !== undefined) {
+    sanitizedPatch.description = body.description === null ? null : String(body.description).trim().slice(0, 3000);
+  }
+  if (isAdmin && body.status !== undefined && ALLOWED_STATUSES.has(body.status)) {
+    sanitizedPatch.status = body.status;
+  }
+
+  const result = await updateReport(req.params.id, sanitizedPatch, req.user.id, isAdmin);
   if (!result.ok) {
     return res.status(result.status).json({ error: { code: result.status === 403 ? 'forbidden' : 'error', message: result.error } });
   }

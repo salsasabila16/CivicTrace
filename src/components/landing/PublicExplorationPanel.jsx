@@ -9,13 +9,15 @@ import {
 } from 'lucide-react';
 import { useCivic } from '../../context/CivicContext';
 import {
-  REPORT_STATUSES,
   ReportDetailModal,
   ReportStatusBadge,
   formatDateId,
   formatResolutionDuration,
 } from '../shared/reportUi';
 import { cn } from '../../utils/cn';
+
+const PUBLIC_VISIBLE_STATUSES = ['Diverifikasi', 'Dalam Penanganan', 'Selesai'];
+const PUBLIC_VISIBLE_STATUS_SET = new Set(PUBLIC_VISIBLE_STATUSES);
 
 export const PublicExplorationPanel = ({ limit = 3, fullPage = false }) => {
   const {
@@ -35,25 +37,21 @@ export const PublicExplorationPanel = ({ limit = 3, fullPage = false }) => {
   const [categoryFilter, setCategoryFilter] = useState('Semua');
   const [selectedReport, setSelectedReport] = useState(null);
 
-  // Halaman utama menampilkan 3 laporan terbaru; halaman Semua Laporan menampilkan sisanya yang lebih lama.
-  const sourceReports = useMemo(
-    () => (fullPage ? reports.slice(limit) : reports),
-    [reports, fullPage, limit],
+  const publicReports = useMemo(
+    () => reports.filter((r) => PUBLIC_VISIBLE_STATUS_SET.has(r.resolutionStatus)),
+    [reports],
   );
-  const scopedTotal = fullPage ? sourceReports.length : totalReports;
-  const scopedPending = fullPage
-    ? sourceReports.filter((r) => r.resolutionStatus === 'Dilaporkan').length
-    : pendingReports;
-  const scopedInProgress = fullPage
-    ? sourceReports.filter(
-        (r) => r.resolutionStatus === 'Diverifikasi' || r.resolutionStatus === 'Dalam Penanganan',
-      ).length
-    : inProgressReports;
-  const scopedCompleted = fullPage
-    ? sourceReports.filter((r) => r.resolutionStatus === 'Selesai').length
-    : completedReports;
+  const sourceReports = useMemo(
+    () => (fullPage ? publicReports.slice(limit) : publicReports),
+    [publicReports, fullPage, limit],
+  );
+  const publicTotal = sourceReports.length;
+  const publicCompleted = useMemo(
+    () => sourceReports.filter((r) => r.resolutionStatus === 'Selesai').length,
+    [sourceReports],
+  );
 
-  const completionRate = scopedTotal > 0 ? Math.round((scopedCompleted / scopedTotal) * 100) : 0;
+  const completionRate = totalReports > 0 ? Math.round((completedReports / totalReports) * 100) : 0;
 
   const filteredReports = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -81,20 +79,20 @@ export const PublicExplorationPanel = ({ limit = 3, fullPage = false }) => {
   const stats = [
     {
       label: 'Total aduan',
-      value: scopedTotal,
+      value: totalReports,
       primary: true,
     },
     {
       label: 'Menunggu verifikasi',
-      value: scopedPending,
+      value: pendingReports,
     },
     {
       label: 'Dalam penanganan',
-      value: scopedInProgress,
+      value: inProgressReports,
     },
     {
       label: 'Terselesaikan',
-      value: scopedCompleted,
+      value: completedReports,
     },
   ];
 
@@ -149,10 +147,10 @@ export const PublicExplorationPanel = ({ limit = 3, fullPage = false }) => {
         <div className="flex flex-col gap-4 px-5 pt-5 pb-4 sm:px-6 lg:flex-row lg:items-start lg:justify-between">
           <div className="min-w-0 lg:max-w-2xl">
             <h3 className="text-lg font-extrabold tracking-tight text-[#102A4C] sm:text-xl">
-              {fullPage ? 'Semua Laporan' : 'Eksplorasi Laporan & Penyelesaian Masalah'}
+              {fullPage ? 'Semua Penanganan Laporan' : 'Progres Penanganan & Penyelesaian Masalah'}
             </h3>
             <p className="mt-1 text-xs leading-relaxed text-slate-500 sm:text-sm">
-              Pantau perkembangan laporan kerusakan jalan di Banjar Patroman, riwayat status, dan bukti sebelum-sesudah perbaikan secara terbuka.
+              Pantau laporan infrastruktur di Kota Banjar yang sedang diproses petugas hingga bukti sebelum dan sesudah perbaikan yang telah selesai.
             </p>
           </div>
 
@@ -181,7 +179,7 @@ export const PublicExplorationPanel = ({ limit = 3, fullPage = false }) => {
         <div className="flex flex-col gap-3 border-y border-slate-100 bg-slate-50/60 px-5 py-3 lg:flex-row lg:items-center lg:justify-between sm:px-6">
           <div
             role="tablist"
-            aria-label="Eksplorasi laporan publik"
+            aria-label="Eksplorasi penanganan laporan publik"
             className="flex w-full items-center gap-5 sm:w-auto"
           >
             <button
@@ -196,7 +194,7 @@ export const PublicExplorationPanel = ({ limit = 3, fullPage = false }) => {
                   : 'border-transparent text-slate-500 hover:text-[#102A4C]',
               )}
             >
-              Laporan Kerusakan ({scopedTotal})
+              Diproses &amp; Selesai ({publicTotal})
             </button>
             <button
               type="button"
@@ -210,7 +208,7 @@ export const PublicExplorationPanel = ({ limit = 3, fullPage = false }) => {
                   : 'border-transparent text-slate-500 hover:text-[#102A4C]',
               )}
             >
-              Sudah Ditangani &amp; Selesai ({scopedCompleted})
+              Sudah Selesai ({publicCompleted})
             </button>
           </div>
 
@@ -235,7 +233,7 @@ export const PublicExplorationPanel = ({ limit = 3, fullPage = false }) => {
                 className="ct-select text-xs lg:w-44"
               >
                 <option value="Semua">Status: Semua</option>
-                {REPORT_STATUSES.map((st) => (
+                {PUBLIC_VISIBLE_STATUSES.map((st) => (
                   <option key={st} value={st}>
                     {st}
                   </option>
@@ -261,9 +259,15 @@ export const PublicExplorationPanel = ({ limit = 3, fullPage = false }) => {
 
         {displayedReports.length === 0 ? (
           <div className="m-5 rounded-lg border border-dashed border-slate-200 bg-slate-50/70 px-6 py-10 text-center sm:m-6">
-            <p className="text-sm font-semibold text-[#102A4C]">Belum ada laporan yang sesuai filter</p>
+            <p className="text-sm font-semibold text-[#102A4C]">
+              {sourceReports.length === 0
+                ? 'Belum ada laporan yang sedang diproses atau selesai'
+                : 'Belum ada laporan yang sesuai filter'}
+            </p>
             <p className="mt-1 text-xs text-slate-500">
-              Coba ubah kata kunci pencarian atau pilih status dan kategori lainnya.
+              {sourceReports.length === 0
+                ? 'Laporan warga yang telah diverifikasi dan mulai ditangani petugas akan tampil di sini.'
+                : 'Coba ubah kata kunci pencarian atau pilih status dan kategori lainnya.'}
             </p>
           </div>
         ) : (

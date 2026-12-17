@@ -24,7 +24,6 @@ export const AdminUsersView = () => {
     reports,
     authUser,
     addManagedUser,
-    updateManagedUser,
     removeManagedUser,
   } = useCivic();
 
@@ -34,7 +33,7 @@ export const AdminUsersView = () => {
   const [errorBanner, setErrorBanner] = useState('');
 
   const [addOpen, setAddOpen] = useState(false);
-  const [formState, setFormState] = useState({ name: '', identifier: '', password: '', role: 'user' });
+  const [formState, setFormState] = useState({ name: '', identifier: '', password: '' });
   const [formError, setFormError] = useState('');
 
   const reportCountByIdentifier = useMemo(() => {
@@ -75,29 +74,20 @@ export const AdminUsersView = () => {
   };
 
   const openAddModal = () => {
-    setFormState({ name: '', identifier: '', password: '', role: 'user' });
+    setFormState({ name: '', identifier: '', password: '' });
     setFormError('');
     setAddOpen(true);
   };
 
   const handleAddUser = async (event) => {
     event.preventDefault();
-    const result = await addManagedUser(formState);
+    const result = await addManagedUser({ ...formState, role: 'user' });
     if (!result.ok) {
       setFormError(result.error);
       return;
     }
     setAddOpen(false);
-    showNotice(`Akun "${formState.name.trim()}" berhasil ditambahkan ke database.`);
-  };
-
-  const handleRoleChange = async (entry, nextRole) => {
-    const result = await updateManagedUser(entry.id || entry.identifier, { role: nextRole });
-    if (!result.ok) {
-      showError(result.error);
-      return;
-    }
-    showNotice(`Hak akses "${entry.name}" diubah menjadi ${ROLE_LABELS[nextRole]}.`);
+    showNotice(`Akun Masyarakat "${formState.name.trim()}" berhasil ditambahkan ke database.`);
   };
 
   const handleRemove = async (entry) => {
@@ -206,6 +196,8 @@ export const AdminUsersView = () => {
               <tbody className="divide-y divide-slate-100 text-sm">
                 {filteredUsers.map((entry) => {
                   const isSelf = authUser?.identifier?.toLowerCase() === entry.identifier?.toLowerCase();
+                  const isAdminAccount = entry.role === 'admin';
+                  const cannotDelete = isSelf || isAdminAccount;
                   const reportCount = reportCountByIdentifier.get(entry.identifier?.toLowerCase()) || 0;
                   return (
                     <tr key={entry.identifier} className="transition-colors hover:bg-slate-50/70">
@@ -228,15 +220,16 @@ export const AdminUsersView = () => {
                         </div>
                       </td>
                       <td className="px-4 py-3">
-                        <select
-                          value={entry.role === 'admin' ? 'admin' : 'user'}
-                          onChange={(event) => handleRoleChange(entry, event.target.value)}
-                          aria-label={`Ubah role ${entry.name}`}
-                          className="ct-select !py-1.5 !text-xs"
+                        <span
+                          className={
+                            isAdminAccount
+                              ? 'inline-flex items-center gap-1.5 rounded-full border border-[#0E2F5A]/20 bg-[#0E2F5A]/8 px-2.5 py-1 text-xs font-semibold text-[#0E2F5A]'
+                              : 'inline-flex items-center rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-600'
+                          }
                         >
-                          <option value="admin">Administrator</option>
-                          <option value="user">Masyarakat</option>
-                        </select>
+                          {isAdminAccount && <ShieldCheck className="h-3.5 w-3.5 shrink-0" />}
+                          {ROLE_LABELS[isAdminAccount ? 'admin' : 'user']}
+                        </span>
                       </td>
                       <td className="px-4 py-3 text-xs tabular-nums text-slate-600">
                         {reportCount > 0 ? `${reportCount} laporan` : '-'}
@@ -246,15 +239,21 @@ export const AdminUsersView = () => {
                       </td>
                       <td className="px-4 py-3 text-right">
                         <ActionTooltip
-                          label={isSelf ? 'Akun sedang aktif' : 'Hapus akun'}
+                          label={
+                            isAdminAccount
+                              ? 'Akun Administrator utama tidak dapat dihapus'
+                              : isSelf
+                                ? 'Akun sedang aktif'
+                                : 'Hapus akun'
+                          }
                           align="right"
                         >
                           <button
                             type="button"
                             onClick={() => handleRemove(entry)}
-                            disabled={isSelf}
+                            disabled={cannotDelete}
                             aria-label={`Hapus akun ${entry.name}`}
-                            className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-red-600 transition-colors hover:bg-red-50 disabled:opacity-35"
+                            className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-red-600 transition-colors hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-35"
                           >
                             <Trash2 className="h-4 w-4" />
                           </button>
@@ -272,8 +271,8 @@ export const AdminUsersView = () => {
       <div className="flex items-start gap-2 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-[11px] leading-relaxed text-slate-500">
         <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
         <p>
-          Administrator dapat memverifikasi laporan, mengelola data infrastruktur, dan mengubah status penanganan.
-          Akun masyarakat hanya dapat mengirim laporan dan memantau perkembangannya. Minimal satu akun Administrator wajib aktif.
+          Hak akses Administrator hanya dimiliki oleh akun resmi CivicTrace dan tidak dapat dialihkan ke akun lain.
+          Seluruh akun lainnya berperan sebagai Masyarakat untuk mengirim laporan dan memantau penanganannya.
         </p>
       </div>
 
@@ -341,18 +340,11 @@ export const AdminUsersView = () => {
             </div>
 
             <div>
-              <label htmlFor="new-user-role" className="ct-label">
-                Hak Akses
-              </label>
-              <select
-                id="new-user-role"
-                value={formState.role}
-                onChange={(event) => setFormState((prev) => ({ ...prev, role: event.target.value }))}
-                className="ct-select"
-              >
-                <option value="user">Masyarakat</option>
-                <option value="admin">Administrator</option>
-              </select>
+              <p className="ct-label">Hak Akses</p>
+              <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs text-slate-600">
+                <span className="font-semibold text-[#0d1b2e]">Masyarakat</span>
+                <span className="text-[11px] text-slate-500">Tetap (tidak dapat diubah ke admin)</span>
+              </div>
             </div>
 
             {formError && (

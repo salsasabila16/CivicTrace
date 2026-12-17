@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { Router } from 'express';
 import { optionalAuth, requireAuth, requireCsrf, requireRole } from '../middleware/authenticate.js';
+import { contentWriteLimiter } from '../middleware/rateLimit.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import {
   createInfrastructure,
@@ -99,6 +100,7 @@ router.get(
 // Citizen-only endpoint to submit a new damage report into PostgreSQL.
 router.post(
   '/report',
+  contentWriteLimiter,
   requireAuth,
   requireRole('user'),
   requireCsrf,

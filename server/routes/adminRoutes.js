@@ -3,7 +3,6 @@ import { requireAuth, requireCsrf, requireRole } from '../middleware/authenticat
 import { asyncHandler } from '../utils/asyncHandler.js';
 import {
   buildUniqueUsername,
-  countActiveAdmins,
   createUser,
   deleteUserById,
   findUserByEmail,
@@ -44,16 +43,24 @@ router.post(
     const name = String(req.body?.name || '').trim();
     const rawIdentifier = String(req.body?.email || req.body?.identifier || '').trim().toLowerCase();
     const password = String(req.body?.password || '');
-    const role = req.body?.role === 'admin' ? 'admin' : 'user';
 
-    if (name.length < 2) {
-      return res.status(422).json({ error: { code: 'validation_error', message: 'Nama lengkap minimal 2 karakter.' } });
+    if (req.body?.role !== undefined && req.body.role !== 'user') {
+      return res.status(403).json({
+        error: {
+          code: 'admin_locked',
+          message: 'Akun Administrator hanya diperuntukkan bagi akun resmi CivicTrace. Pengguna baru hanya dapat terdaftar sebagai Masyarakat.',
+        },
+      });
     }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(rawIdentifier)) {
+
+    if (name.length < 2 || name.length > 100) {
+      return res.status(422).json({ error: { code: 'validation_error', message: 'Nama lengkap harus 2 sampai 100 karakter.' } });
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(rawIdentifier) || rawIdentifier.length > 160) {
       return res.status(422).json({ error: { code: 'validation_error', message: 'Format email pengguna tidak valid.' } });
     }
-    if (password.length < 8) {
-      return res.status(422).json({ error: { code: 'validation_error', message: 'Password minimal 8 karakter.' } });
+    if (password.length < 8 || password.length > 128) {
+      return res.status(422).json({ error: { code: 'validation_error', message: 'Password harus 8 sampai 128 karakter.' } });
     }
 
     const existing = await findUserByEmail(rawIdentifier);
@@ -68,7 +75,7 @@ router.post(
       passwordHash: await hashPassword(password),
       provider: 'credentials',
       emailVerified: true,
-      role,
+      role: 'user',
       accountStatus: 'active',
     });
 
@@ -88,31 +95,27 @@ router.patch(
     const updates = {};
     if (req.body?.name !== undefined) {
       const cleanName = String(req.body.name).trim();
-      if (cleanName.length < 2) {
-        return res.status(422).json({ error: { code: 'validation_error', message: 'Nama minimal 2 karakter.' } });
+      if (cleanName.length < 2 || cleanName.length > 100) {
+        return res.status(422).json({ error: { code: 'validation_error', message: 'Nama harus 2 sampai 100 karakter.' } });
       }
       updates.name = cleanName;
     }
 
-    if (req.body?.role !== undefined) {
-      const nextRole = req.body.role === 'admin' ? 'admin' : 'user';
-      if (target.role === 'admin' && nextRole !== 'admin') {
-        const admins = await countActiveAdmins();
-        if (admins <= 1) {
-          return res.status(400).json({
-            error: { code: 'last_admin', message: 'Minimal harus terdapat satu Administrator aktif.' },
-          });
-        }
-      }
-      updates.role = nextRole;
+    if (req.body?.role !== undefined && req.body.role !== target.role) {
+      return res.status(403).json({
+        error: {
+          code: 'role_locked',
+          message: 'Role pengguna tidak dapat diubah. Hanya akun resmi CivicTrace yang memiliki akses Administrator.',
+        },
+      });
     }
 
     if (req.body?.accountStatus !== undefined) {
       const status = req.body.accountStatus;
       if (['active', 'suspended', 'pending'].includes(status)) {
-        if (target.id === req.user.id && status !== 'active') {
-          return res.status(400).json({
-            error: { code: 'invalid_operation', message: 'Tidak dapat menonaktifkan akun Anda sendiri.' },
+        if ((target.id === req.user.id || target.role === 'admin') && status !== 'active') {
+          return res.status(403).json({
+            error: { code: 'invalid_operation', message: 'Akun Administrator tidak dapat dinonaktifkan.' },
           });
         }
         updates.accountStatus = status;
@@ -132,18 +135,10 @@ router.delete(
     if (!target) {
       return res.status(404).json({ error: { code: 'not_found', message: 'Pengguna tidak ditemukan.' } });
     }
-    if (target.id === req.user.id) {
-      return res.status(400).json({
-        error: { code: 'invalid_operation', message: 'Tidak dapat menghapus akun yang sedang digunakan.' },
+    if (target.id === req.user.id || target.role === 'admin') {
+      return res.status(403).json({
+        error: { code: 'admin_protected', message: 'Akun Administrator resmi CivicTrace tidak dapat dihapus.' },
       });
-    }
-    if (target.role === 'admin') {
-      const admins = await countActiveAdmins();
-      if (admins <= 1) {
-        return res.status(400).json({
-          error: { code: 'last_admin', message: 'Tidak dapat menghapus satu-satunya akun Administrator.' },
-        });
-      }
     }
 
     await deleteUserById(target.id);

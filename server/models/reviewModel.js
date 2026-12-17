@@ -26,45 +26,87 @@ function mapReview(row) {
   };
 }
 
-export async function listReviews(viewerUserId = null) {
-  if (viewerUserId) {
+function normalizeViewer(viewer) {
+  if (!viewer) {
+    return { userId: null, visitorHash: null, ipHash: null };
+  }
+  if (typeof viewer === 'string') {
+    return { userId: viewer, visitorHash: null, ipHash: null };
+  }
+  return {
+    userId: viewer.userId || null,
+    visitorHash: viewer.visitorHash || null,
+    ipHash: viewer.ipHash || null,
+  };
+}
+
+export async function listReviews(viewer = null) {
+  const { userId, visitorHash, ipHash } = normalizeViewer(viewer);
+  if (!userId && !visitorHash && !ipHash) {
     const rows = await query(
-      `SELECT ${REVIEW_COLUMNS}, (rl.user_id IS NOT NULL) AS "likedByMe"
+      `SELECT ${REVIEW_COLUMNS}, FALSE AS "likedByMe"
        FROM reviews r
-       LEFT JOIN review_likes rl
-         ON rl.review_id = r.id AND rl.user_id = $1
        ORDER BY r.created_at DESC`,
-      [viewerUserId],
     );
     return rows.map(mapReview);
   }
+
   const rows = await query(
-    `SELECT ${REVIEW_COLUMNS}, FALSE AS "likedByMe"
+    `SELECT ${REVIEW_COLUMNS},
+       (
+         ($1::text IS NOT NULL AND EXISTS (
+           SELECT 1 FROM review_likes rl
+           WHERE rl.review_id = r.id AND rl.user_id = $1
+         ))
+         OR ($2::text IS NOT NULL AND EXISTS (
+           SELECT 1 FROM review_guest_likes rgl
+           WHERE rgl.review_id = r.id AND rgl.visitor_hash = $2
+         ))
+         OR ($3::text IS NOT NULL AND EXISTS (
+           SELECT 1 FROM review_guest_likes rgl
+           WHERE rgl.review_id = r.id AND rgl.ip_hash = $3
+         ))
+       ) AS "likedByMe"
      FROM reviews r
      ORDER BY r.created_at DESC`,
+    [userId, visitorHash, ipHash],
   );
   return rows.map(mapReview);
 }
 
-export async function findReviewById(id, viewerUserId = null) {
-  if (viewerUserId) {
+export async function findReviewById(id, viewer = null) {
+  const { userId, visitorHash, ipHash } = normalizeViewer(viewer);
+  if (!userId && !visitorHash && !ipHash) {
     return mapReview(
       await queryOne(
-        `SELECT ${REVIEW_COLUMNS}, (rl.user_id IS NOT NULL) AS "likedByMe"
+        `SELECT ${REVIEW_COLUMNS}, FALSE AS "likedByMe"
          FROM reviews r
-         LEFT JOIN review_likes rl
-           ON rl.review_id = r.id AND rl.user_id = $2
          WHERE r.id = $1`,
-        [id, viewerUserId],
+        [id],
       ),
     );
   }
+
   return mapReview(
     await queryOne(
-      `SELECT ${REVIEW_COLUMNS}, FALSE AS "likedByMe"
+      `SELECT ${REVIEW_COLUMNS},
+         (
+           ($2::text IS NOT NULL AND EXISTS (
+             SELECT 1 FROM review_likes rl
+             WHERE rl.review_id = r.id AND rl.user_id = $2
+           ))
+           OR ($3::text IS NOT NULL AND EXISTS (
+             SELECT 1 FROM review_guest_likes rgl
+             WHERE rgl.review_id = r.id AND rgl.visitor_hash = $3
+           ))
+           OR ($4::text IS NOT NULL AND EXISTS (
+             SELECT 1 FROM review_guest_likes rgl
+             WHERE rgl.review_id = r.id AND rgl.ip_hash = $4
+           ))
+         ) AS "likedByMe"
        FROM reviews r
        WHERE r.id = $1`,
-      [id],
+      [id, userId, visitorHash, ipHash],
     ),
   );
 }
@@ -102,14 +144,16 @@ export async function createReview({
       now,
     ],
   );
-  return findReviewById(id, userId);
+  return findReviewById(id, { userId });
 }
 
-// Each authenticated user can like a review at most once (enforced by review_likes PK).
-export async function likeReviewOnce(reviewId, userId) {
+// Each user or guest (tracked via HttpOnly visitor cookie + hashed IP) can like a review at most once.
+export async function likeReviewOnce(reviewId, viewer) {
+  const { userId, visitorHash, ipHash } = normalizeViewer(viewer);
+
   return withTransaction(async (client) => {
     const existingRes = await client.query(
-      `SELECT ${REVIEW_COLUMNS} FROM reviews r WHERE r.id = $1`,
+      `SELECT ${REVIEW_COLUMNS} FROM reviews r WHERE r.id = $1 FOR UPDATE`,
       [reviewId],
     );
     const existing = existingRes.rows[0] ?? null;
@@ -117,19 +161,69 @@ export async function likeReviewOnce(reviewId, userId) {
       return { review: null, alreadyLiked: false };
     }
 
-    const insertedRes = await client.query(
-      `INSERT INTO review_likes (review_id, user_id, created_at)
-       VALUES ($1, $2, $3)
-       ON CONFLICT (review_id, user_id) DO NOTHING
-       RETURNING review_id`,
-      [reviewId, userId, new Date().toISOString()],
+    const alreadyRes = await client.query(
+      `SELECT 1 AS found
+       WHERE
+         ($2::text IS NOT NULL AND EXISTS (
+           SELECT 1 FROM review_likes WHERE review_id = $1 AND user_id = $2
+         ))
+         OR ($3::text IS NOT NULL AND EXISTS (
+           SELECT 1 FROM review_guest_likes WHERE review_id = $1 AND visitor_hash = $3
+         ))
+         OR ($4::text IS NOT NULL AND EXISTS (
+           SELECT 1 FROM review_guest_likes WHERE review_id = $1 AND ip_hash = $4
+         ))`,
+      [reviewId, userId, visitorHash, ipHash],
     );
 
-    if (insertedRes.rows.length === 0) {
+    if (alreadyRes.rows.length > 0) {
       return {
         review: mapReview({ ...existing, likedByMe: true }),
         alreadyLiked: true,
       };
+    }
+
+    const now = new Date().toISOString();
+
+    if (userId) {
+      const insertedUserLike = await client.query(
+        `INSERT INTO review_likes (review_id, user_id, created_at)
+         VALUES ($1, $2, $3)
+         ON CONFLICT (review_id, user_id) DO NOTHING
+         RETURNING review_id`,
+        [reviewId, userId, now],
+      );
+      if (insertedUserLike.rows.length === 0) {
+        return {
+          review: mapReview({ ...existing, likedByMe: true }),
+          alreadyLiked: true,
+        };
+      }
+      if (visitorHash && ipHash) {
+        await client.query(
+          `INSERT INTO review_guest_likes (id, review_id, visitor_hash, ip_hash, created_at)
+           VALUES ($1, $2, $3, $4, $5)
+           ON CONFLICT DO NOTHING`,
+          [randomUUID(), reviewId, visitorHash, ipHash, now],
+        );
+      }
+    } else {
+      if (!visitorHash || !ipHash) {
+        return { review: mapReview({ ...existing, likedByMe: false }), alreadyLiked: false };
+      }
+      const insertedGuestLike = await client.query(
+        `INSERT INTO review_guest_likes (id, review_id, visitor_hash, ip_hash, created_at)
+         VALUES ($1, $2, $3, $4, $5)
+         ON CONFLICT DO NOTHING
+         RETURNING id`,
+        [randomUUID(), reviewId, visitorHash, ipHash, now],
+      );
+      if (insertedGuestLike.rows.length === 0) {
+        return {
+          review: mapReview({ ...existing, likedByMe: true }),
+          alreadyLiked: true,
+        };
+      }
     }
 
     const updatedRes = await client.query(

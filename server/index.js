@@ -1,14 +1,21 @@
 import { createApp } from './app.js';
 import { config, redactDatabaseUrl } from './config/env.js';
-import { closeDb, getDb } from './db/index.js';
+import { closeDb, getDb, query } from './db/index.js';
 import { deleteExpiredSessions } from './models/sessionModel.js';
 import { buildUniqueUsername, createUser, findUserByEmail, updateUser } from './models/userModel.js';
 import { hashPassword } from './services/passwordService.js';
 
 async function ensureBootstrapAdmin() {
-  const email = String(process.env.ADMIN_EMAIL || '').trim().toLowerCase();
+  const email = String(process.env.ADMIN_EMAIL || 'admin@civictrace.id').trim().toLowerCase();
   const password = String(process.env.ADMIN_PASSWORD || '');
   const name = String(process.env.ADMIN_NAME || 'Administrator CivicTrace').trim();
+
+  // Enforce single official administrator policy in database.
+  await query(
+    `UPDATE users SET role = 'user' WHERE role = 'admin' AND LOWER(email) <> $1`,
+    [email],
+  );
+
   if (!email || password.length < 8) return;
 
   const existing = await findUserByEmail(email);

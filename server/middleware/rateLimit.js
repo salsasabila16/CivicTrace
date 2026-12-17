@@ -39,6 +39,12 @@ export const reviewLikeLimiter = rateLimit({
   limit: 60,
 });
 
+export const contentWriteLimiter = rateLimit({
+  ...base,
+  windowMs: 15 * 60 * 1000,
+  limit: 30,
+});
+
 export const googleLimiter = rateLimit({
   ...base,
   windowMs: 15 * 60 * 1000,

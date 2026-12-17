@@ -159,12 +159,10 @@ export default function LaporanUlasanView() {
     setPage(1);
   };
 
+  const isAdminViewer = authUser?.role === 'admin';
+
   const handleLike = async (review) => {
-    if (!authUser) {
-      navigateToLogin();
-      return;
-    }
-    if (review.likedByMe || likingIds[review.id]) return;
+    if (isAdminViewer || review.likedByMe || likingIds[review.id]) return;
 
     setLikingIds((prev) => ({ ...prev, [review.id]: true }));
     setReviews((current) =>
@@ -463,10 +461,10 @@ export default function LaporanUlasanView() {
                   <button
                     type="button"
                     onClick={() => handleLike(review)}
-                    disabled={Boolean(review.likedByMe || likingIds[review.id])}
+                    disabled={Boolean(isAdminViewer || review.likedByMe || likingIds[review.id])}
                     title={
-                      !authUser
-                        ? 'Masuk akun untuk menyukai ulasan'
+                      isAdminViewer
+                        ? 'Mode Administrator hanya dapat melihat ulasan'
                         : review.likedByMe
                           ? 'Anda sudah menyukai ulasan ini'
                           : 'Sukai ulasan ini'
@@ -475,7 +473,9 @@ export default function LaporanUlasanView() {
                       'inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors',
                       review.likedByMe
                         ? 'cursor-default border-blue-200 bg-blue-50 text-[#1D5FD6]'
-                        : 'border-slate-200 bg-white text-slate-500 hover:border-slate-300 hover:text-[#0B1B31]',
+                        : isAdminViewer
+                          ? 'cursor-default border-slate-200 bg-slate-50 text-slate-400'
+                          : 'border-slate-200 bg-white text-slate-500 hover:border-slate-300 hover:text-[#0B1B31]',
                     )}
                     aria-pressed={Boolean(review.likedByMe)}
                   >
