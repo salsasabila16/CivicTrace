@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { optionalAuth, requireAuth, requireCsrf } from '../middleware/authenticate.js';
+import { optionalAuth, requireAuth, requireCsrf, requireRole } from '../middleware/authenticate.js';
 import { reviewLikeLimiter } from '../middleware/rateLimit.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { createReview, likeReviewOnce, listReviews } from '../models/reviewModel.js';
@@ -18,6 +18,7 @@ router.get(
 router.post(
   '/',
   requireAuth,
+  requireRole('user'),
   requireCsrf,
   asyncHandler(async (req, res) => {
     const {
@@ -70,6 +71,7 @@ router.post(
 router.post(
   '/:id/like',
   requireAuth,
+  requireRole('user'),
   requireCsrf,
   reviewLikeLimiter,
   asyncHandler(async (req, res) => {

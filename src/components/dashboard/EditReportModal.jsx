@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Camera, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import { BANJAR_DISTRICTS, DEFAULT_CATEGORIES } from '../../data/seedData';
-import { compressImageFile } from '../../utils/compressImage';
+import { LiveCameraCapture } from './LiveCameraCapture';
 
 const CATEGORIES = DEFAULT_CATEGORIES;
 const CONDITIONS = [
@@ -26,7 +26,6 @@ export function EditReportModal({ entry, onClose, onSave }) {
   const [errorMsg, setErrorMsg] = useState('');
   const [saving, setSaving] = useState(false);
 
-  const fileInputRef = useRef(null);
   const locRef = useRef(null);
   const titleRef = useRef(null);
   const descRef = useRef(null);
@@ -49,25 +48,11 @@ export function EditReportModal({ entry, onClose, onSave }) {
     });
   };
 
-  const handlePhotoChange = async (file) => {
-    if (!file) return;
-    if (!file.type.startsWith('image/')) {
-      setErrorMsg('File harus berupa gambar (JPG, PNG, atau WebP).');
-      return;
-    }
-    if (file.size > 5 * 1024 * 1024) {
-      setErrorMsg('Ukuran foto maksimal 5 MB.');
-      return;
-    }
+  const handleCameraCapture = (dataUrl, label) => {
     setErrorMsg('');
     clearFieldError('photoUrl');
-    try {
-      const compressed = await compressImageFile(file);
-      setPhotoUrl(compressed);
-      setPhotoName(file.name);
-    } catch {
-      setErrorMsg('Gagal memproses file gambar.');
-    }
+    setPhotoUrl(dataUrl);
+    setPhotoName(label || 'Foto kamera');
   };
 
   const handleSubmit = async (e) => {
@@ -290,47 +275,15 @@ export function EditReportModal({ entry, onClose, onSave }) {
 
             <div ref={photoRef} tabIndex={-1} className="outline-none">
               <span className="mb-1.5 block text-xs font-medium text-slate-700">
-                Foto bukti lapangan <span className="text-red-500">*</span>
+                Foto bukti lapangan (Kamera) <span className="text-red-500">*</span>
               </span>
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept="image/*"
-                onChange={(e) => handlePhotoChange(e.target.files?.[0])}
-                className="hidden"
+              <LiveCameraCapture
+                photoUrl={photoUrl}
+                photoName={photoName || 'Foto saat ini'}
+                onCapture={handleCameraCapture}
+                hasError={Boolean(fieldErrors.photoUrl)}
+                compact
               />
-              {photoUrl ? (
-                <div className="overflow-hidden rounded-lg border border-slate-200 bg-[#F8FAFC]">
-                  <img
-                    src={photoUrl}
-                    alt="Pratinjau foto laporan"
-                    className="aspect-[16/9] max-h-[180px] w-full object-cover"
-                  />
-                  <div className="flex items-center justify-between gap-2 border-t border-slate-200/80 bg-white px-3.5 py-2 text-xs">
-                    <span className="truncate text-slate-600">{photoName || 'Foto saat ini'}</span>
-                    <button
-                      type="button"
-                      onClick={() => fileInputRef.current?.click()}
-                      className="shrink-0 font-semibold text-[#0E2F5A] hover:underline"
-                    >
-                      Ganti foto
-                    </button>
-                  </div>
-                </div>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => fileInputRef.current?.click()}
-                  className={`flex w-full items-center gap-3 rounded-lg border border-dashed px-4 py-3.5 text-left text-xs ${
-                    fieldErrors.photoUrl
-                      ? 'border-red-400 bg-red-50/40 text-red-700'
-                      : 'border-slate-300 bg-[#F8FAFC] text-slate-600 hover:border-[#0E2F5A]/50'
-                  }`}
-                >
-                  <Camera className="h-4 w-4 shrink-0" />
-                  <span>Unggah foto bukti lapangan (JPG, PNG, WebP · maks. 5 MB)</span>
-                </button>
-              )}
               {fieldErrors.photoUrl && (
                 <p role="alert" className="mt-1 text-xs font-medium text-red-600">{fieldErrors.photoUrl}</p>
               )}

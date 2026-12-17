@@ -12,7 +12,6 @@ import {
   Megaphone,
   Menu,
   MessageSquare,
-  ShieldCheck,
   X,
 } from 'lucide-react';
 import { useCivic } from '../../context/CivicContext';
@@ -127,7 +126,6 @@ function AuthenticatedDashboardLayout({ children, normalizedTab }) {
     authUser,
     isAdmin,
     setActiveTab,
-    navigateToAdmin,
     navigateToLanding,
     logoutUser,
   } = useCivic();
@@ -383,20 +381,6 @@ function AuthenticatedDashboardLayout({ children, normalizedTab }) {
                   </div>
 
                   <div className="space-y-1 p-2">
-                    {isAdmin && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setProfileOpen(false);
-                          navigateToAdmin('admin-dashboard');
-                        }}
-                        className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-semibold text-[#0E2F5A] transition-colors hover:bg-blue-50"
-                      >
-                        <ShieldCheck className="h-4 w-4 shrink-0 text-[#1D5FD6]" />
-                        <span>Panel Administrator</span>
-                      </button>
-                    )}
-
                     <button
                       type="button"
                       onClick={() => {

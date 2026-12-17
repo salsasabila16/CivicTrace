@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { ArrowUpRight, ChevronDown, LogOut, Menu, ShieldCheck, X } from 'lucide-react';
+import { ArrowUpRight, ChevronDown, LogOut, Menu, X } from 'lucide-react';
 import { CivicLogo } from '../CivicLogo';
 import { useCivic } from '../../context/CivicContext';
 import { scrollToSection } from './landingUtils';
@@ -140,19 +140,6 @@ export const LandingNavbar = () => {
                           {authUser.identifier}
                         </p>
                       </div>
-                      {isAdmin && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setProfileOpen(false);
-                          enterAdminPreview('admin-dashboard');
-                        }}
-                        className="mt-1 flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-semibold text-[#0E2F5A] transition-colors hover:bg-blue-50"
-                      >
-                        <ShieldCheck className="h-4 w-4 text-[#1D5FD6]" />
-                        <span>Mode Administrator</span>
-                      </button>
-                      )}
                       <button
                         type="button"
                         onClick={() => {

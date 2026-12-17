@@ -127,12 +127,13 @@ export function connectInfraSSE(onEvent) {
 export const authApi = {
   getConfig: () => request('/auth/config'),
 
-  login: ({ identifier, password }) =>
+  login: ({ identifier, password, rememberMe = false }) =>
     request('/auth/login', {
       method: 'POST',
       body: {
         email_or_username: identifier,
         password,
+        remember_me: Boolean(rememberMe),
       },
     }),
 

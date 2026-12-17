@@ -21,6 +21,16 @@ import { authApi, normalizeUserFromApi, setCsrfToken } from '../../lib/authApi';
 
 const PASSWORD_MIN_LENGTH = 8;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const REMEMBER_IDENTIFIER_KEY = 'civictrace_remember_id_v1';
+
+function loadRememberedIdentifier() {
+  if (typeof window === 'undefined') return '';
+  try {
+    return window.localStorage.getItem(REMEMBER_IDENTIFIER_KEY) || '';
+  } catch {
+    return '';
+  }
+}
 
 function AuthInputField({
   id,
@@ -115,7 +125,8 @@ export const LoginPage = () => {
 
   const [authMode, setAuthMode] = useState(initialParams.resetToken ? 'reset' : 'login'); // login | register | forgot | reset
   const [fullName, setFullName] = useState('');
-  const [identifier, setIdentifier] = useState('');
+  const [identifier, setIdentifier] = useState(() => loadRememberedIdentifier());
+  const [rememberMe, setRememberMe] = useState(() => Boolean(loadRememberedIdentifier()));
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -226,10 +237,21 @@ export const LoginPage = () => {
 
     setIsSubmitting(true);
     try {
+      const cleanId = identifier.trim();
       const result = await authApi.login({
-        identifier: identifier.trim(),
+        identifier: cleanId,
         password,
+        rememberMe,
       });
+      try {
+        if (rememberMe) {
+          window.localStorage.setItem(REMEMBER_IDENTIFIER_KEY, cleanId);
+        } else {
+          window.localStorage.removeItem(REMEMBER_IDENTIFIER_KEY);
+        }
+      } catch {
+        // storage unavailable
+      }
       setCsrfToken(result.csrfToken);
       loginUser(normalizeUserFromApi(result.user));
     } catch (error) {
@@ -451,7 +473,20 @@ export const LoginPage = () => {
                       }
                     />
 
-                    <div className="-mt-1 flex justify-end">
+                    <div className="-mt-1 flex items-center justify-between gap-3">
+                      <label
+                        htmlFor="login-remember-me"
+                        className="inline-flex cursor-pointer select-none items-center gap-2 text-[13px] font-medium text-[#475569]"
+                      >
+                        <input
+                          id="login-remember-me"
+                          type="checkbox"
+                          checked={rememberMe}
+                          onChange={(e) => setRememberMe(e.target.checked)}
+                          className="h-4 w-4 rounded border-slate-300 accent-[#0E2F5A] focus:ring-2 focus:ring-[#2563EB]/20"
+                        />
+                        <span>Ingat saya</span>
+                      </label>
                       <button
                         type="button"
                         onClick={() => handleSwitchMode('forgot')}

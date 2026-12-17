@@ -257,7 +257,7 @@ export default function App() {
         >
           Memuat sesi administrator...
         </div>
-      ) : activeView === 'admin' && isAdmin ? (
+      ) : (activeView === 'admin' || activeView === 'app') && isAdmin ? (
         <motion.div
           key="view-admin"
           initial={initialMotion}

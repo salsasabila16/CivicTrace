@@ -4,11 +4,11 @@ import { config } from '../config/env.js';
 import { randomToken, sha256 } from '../utils/crypto.js';
 import { findUserById } from './userModel.js';
 
-export async function createSession({ userId, userAgent = null, ip = null }) {
+export async function createSession({ userId, userAgent = null, ip = null, ttlMs = config.sessionTtlMs }) {
   const rawToken = randomToken(32);
   const csrfToken = randomToken(24);
   const now = new Date();
-  const expiresAt = new Date(now.getTime() + config.sessionTtlMs).toISOString();
+  const expiresAt = new Date(now.getTime() + ttlMs).toISOString();
 
   await query(
     `INSERT INTO sessions (id, user_id, token_hash, csrf_token, user_agent, ip, created_at, last_seen_at, expires_at)

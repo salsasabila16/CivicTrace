@@ -1,10 +1,11 @@
 import React, { useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { CalendarDays, Check, Clock3, MapPin, ShieldAlert, User, X } from 'lucide-react';
+import { CalendarDays, Check, Clock3, ExternalLink, MapPin, ShieldAlert, User, X } from 'lucide-react';
 import { BeforeAfterSlider } from '../BeforeAfterSlider';
 import { StatusIndicator } from '../StatusIndicator';
 import { Badge } from '../ui';
 import { cn } from '../../utils/cn';
+import { ReportLocationMap } from './ReportLocationMap';
 
 export const REPORT_STATUSES = [
   'Dilaporkan',
@@ -238,6 +239,15 @@ export function ReportDetailModal({ report, onClose, footer, onOpenLocation }) {
   const hasBefore = Boolean(report.beforePhotoUrl && report.beforePhotoUrl.trim());
   const hasAfter = Boolean(report.afterPhotoUrl && report.afterPhotoUrl.trim());
   const durationLabel = formatResolutionDuration(report.date, report.completedAt);
+  const numLat = Number(report.lat);
+  const numLng = Number(report.lng);
+  const hasGpsCoords =
+    Number.isFinite(numLat) &&
+    Number.isFinite(numLng) &&
+    numLat >= -90 &&
+    numLat <= 90 &&
+    numLng >= -180 &&
+    numLng <= 180;
 
   return (
     <Modal
@@ -290,6 +300,16 @@ export function ReportDetailModal({ report, onClose, footer, onOpenLocation }) {
               <p className="mt-2 text-sm leading-relaxed text-slate-600">{report.description}</p>
             </div>
 
+            {hasGpsCoords && (
+              <ReportLocationMap
+                lat={numLat}
+                lng={numLng}
+                locationName={report.locationName}
+                address={report.address}
+                district={report.district}
+              />
+            )}
+
             {report.rejectionReason && (
               <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3">
                 <p className="text-xs font-bold text-red-800">Alasan penolakan</p>
@@ -331,11 +351,27 @@ export function ReportDetailModal({ report, onClose, footer, onOpenLocation }) {
               <dl className="mt-3 space-y-2.5 text-xs">
                 <div className="flex items-start gap-2">
                   <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-400" />
-                  <div>
+                  <div className="min-w-0">
                     <dt className="font-semibold text-[#0d1b2e]">{report.locationName}</dt>
                     <dd className="mt-0.5 text-slate-500">
                       {report.address} · {report.district}
                     </dd>
+                    {hasGpsCoords && (
+                      <dd className="mt-1 flex flex-wrap items-center gap-2">
+                        <span className="font-mono text-[11px] tabular-nums text-slate-500">
+                          GPS: {numLat.toFixed(5)}, {numLng.toFixed(5)}
+                        </span>
+                        <a
+                          href={`https://www.google.com/maps?q=${numLat},${numLng}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-[#0E2F5A] hover:underline"
+                        >
+                          <span>Maps</span>
+                          <ExternalLink className="h-3 w-3" />
+                        </a>
+                      </dd>
+                    )}
                   </div>
                 </div>
                 <div className="flex items-start gap-2">

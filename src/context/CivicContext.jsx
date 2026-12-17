@@ -157,6 +157,12 @@ export const CivicProvider = ({ children }) => {
         if (authRef.current.authUser) setActiveTab('report-form');
         return;
       }
+      if (parsed.activeView === 'app' && authRef.current.isAdmin) {
+        replaceNextNavRef.current = true;
+        setActiveView('admin');
+        setActiveTab('admin-dashboard');
+        return;
+      }
       isPopstateNavRef.current = true;
       setActiveView(parsed.activeView);
       setActiveTab(parsed.activeTab);
@@ -862,11 +868,19 @@ export const CivicProvider = ({ children }) => {
     refreshInfrastructures();
   }, [refreshInfrastructures]);
 
-  const openInfraDetail = useCallback((id) => {
-    setSelectedInfraId(id);
-    setActiveView('app');
-    setActiveTab('detail');
-  }, []);
+  const openInfraDetail = useCallback(
+    (id) => {
+      setSelectedInfraId(id);
+      if (isAdmin) {
+        setActiveTab('admin-reports');
+        setActiveView('admin');
+        return;
+      }
+      setActiveView('app');
+      setActiveTab('detail');
+    },
+    [isAdmin],
+  );
 
   const navigateToApp = useCallback(
     (tab = 'report-form', infraId) => {
@@ -874,6 +888,15 @@ export const CivicProvider = ({ children }) => {
         setSelectedInfraId(infraId);
       }
       const normalizedTab = normalizeCitizenTab(tab);
+      if (isAdmin) {
+        setActiveTab(
+          normalizedTab === 'proof' || normalizedTab === 'my-reports' || normalizedTab === 'detail'
+            ? 'admin-reports'
+            : 'admin-dashboard',
+        );
+        setActiveView('admin');
+        return;
+      }
       if (!authUser) {
         if (
           normalizedTab === 'report-form' ||
@@ -898,7 +921,7 @@ export const CivicProvider = ({ children }) => {
       }
       setActiveView('app');
     },
-    [authUser],
+    [authUser, isAdmin],
   );
 
   const navigateToLanding = useCallback(() => {
@@ -1018,6 +1041,12 @@ export const CivicProvider = ({ children }) => {
           replaceNextNavRef.current = true;
           setActiveTab('report-form');
           setActiveView('app');
+          return;
+        }
+        if (initial.activeView === 'app' && sessionUser.role === 'admin') {
+          replaceNextNavRef.current = true;
+          setActiveTab('admin-dashboard');
+          setActiveView('admin');
           return;
         }
         if (initial.activeView === 'login' && !hasResetToken) {

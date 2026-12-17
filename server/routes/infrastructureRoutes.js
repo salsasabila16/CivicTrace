@@ -96,10 +96,11 @@ router.get(
   }),
 );
 
-// Authenticated citizen/admin endpoint to submit a new damage report into PostgreSQL.
+// Citizen-only endpoint to submit a new damage report into PostgreSQL.
 router.post(
   '/report',
   requireAuth,
+  requireRole('user'),
   requireCsrf,
   asyncHandler(async (req, res) => {
     const input = req.body || {};
@@ -221,10 +222,11 @@ router.post(
   }),
 );
 
-// Authenticated citizen endpoint to edit their own unverified report (locked once verified by admin).
+// Citizen-only endpoint to edit their own unverified report (locked once verified by admin).
 router.patch(
   '/:id/incidents/:incidentId',
   requireAuth,
+  requireRole('user'),
   requireCsrf,
   asyncHandler(async (req, res) => {
     const existing = await findInfrastructureById(req.params.id);

@@ -23,6 +23,8 @@ import { sendPasswordResetEmail } from './mailService.js';
 import { unauthorized, forbidden, badRequest, conflict } from '../utils/errors.js';
 
 const GENERIC_LOGIN_ERROR = 'Email/username atau password salah.';
+const REMEMBER_ME_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+const SHORT_SESSION_TTL_MS = 24 * 60 * 60 * 1000;
 
 function assertAccountActive(user) {
   if (!user) return;
@@ -34,16 +36,25 @@ function assertAccountActive(user) {
   }
 }
 
-export async function startSession(user, meta) {
+export async function startSession(user, meta, { rememberMe = true } = {}) {
+  const ttlMs = rememberMe ? REMEMBER_ME_TTL_MS : SHORT_SESSION_TTL_MS;
   const { token, csrfToken, expiresAt } = await createSession({
     userId: user.id,
     userAgent: meta?.userAgent,
     ip: meta?.ip,
+    ttlMs,
   });
-  return { token, csrfToken, expiresAt, user: toPublicUser(user) };
+  return {
+    token,
+    csrfToken,
+    expiresAt,
+    rememberMe,
+    cookieMaxAgeMs: rememberMe ? ttlMs : null,
+    user: toPublicUser(user),
+  };
 }
 
-export async function loginWithPassword({ emailOrUsername, password }, meta) {
+export async function loginWithPassword({ emailOrUsername, password, rememberMe = false }, meta) {
   const identifier = String(emailOrUsername || '').trim();
   const user = await findUserByIdentifier(identifier);
 
@@ -65,7 +76,7 @@ export async function loginWithPassword({ emailOrUsername, password }, meta) {
 
   assertAccountActive(user);
 
-  return await startSession(user, meta);
+  return await startSession(user, meta, { rememberMe: Boolean(rememberMe) });
 }
 
 export async function registerWithPassword(

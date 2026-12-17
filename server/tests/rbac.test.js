@@ -150,3 +150,44 @@ test('review likes require authentication and allow only one like per user', asy
   const guestItem = guestList.body.reviews.find((r) => r.id === reviewId);
   assert.equal(guestItem.likedByMe, false);
 });
+
+test('admin cannot access citizen-only report or review submission endpoints', async () => {
+  const adminAgent = await loginAs('admin@test.com', 'AdminPass123');
+
+  await adminAgent
+    .post('/api/infrastructures/report')
+    .set('X-CSRF-Token', adminAgent.csrfToken)
+    .send({
+      locationName: 'Jl. Test',
+      title: 'Coba lapor',
+      description: 'Admin tidak boleh melapor sebagai warga',
+    })
+    .expect(403);
+
+  await adminAgent
+    .post('/api/reviews')
+    .set('X-CSRF-Token', adminAgent.csrfToken)
+    .send({
+      name: 'Admin',
+      rating: 5,
+      location: 'Jl. Test',
+      comment: 'Admin tidak boleh memberi ulasan warga.',
+    })
+    .expect(403);
+});
+
+test('login remember_me toggles persistent 30-day cookie vs browser session cookie', async () => {
+  const shortRes = await request(app)
+    .post('/api/auth/login')
+    .send({ email_or_username: 'user@test.com', password: 'UserPass123', remember_me: false })
+    .expect(200);
+  const shortCookie = (shortRes.headers['set-cookie'] || []).join('; ');
+  assert.ok(!/Max-Age=/i.test(shortCookie), 'Expected session cookie without Max-Age');
+
+  const longRes = await request(app)
+    .post('/api/auth/login')
+    .send({ email_or_username: 'user@test.com', password: 'UserPass123', remember_me: true })
+    .expect(200);
+  const longCookie = (longRes.headers['set-cookie'] || []).join('; ');
+  assert.ok(/Max-Age=2592000/i.test(longCookie), 'Expected 30-day persistent Max-Age cookie');
+});

@@ -15,7 +15,6 @@ import {
   Menu,
   Settings,
   ShieldCheck,
-  UserCheck,
   Users,
   X,
 } from 'lucide-react';
@@ -54,7 +53,6 @@ export const AdminLayout = ({ children }) => {
     reports,
     pendingReports,
     setActiveTab,
-    exitAdminPreview,
     navigateToLanding,
     logoutUser,
   } = useCivic();
@@ -523,17 +521,6 @@ export const AdminLayout = ({ children }) => {
                       </p>
                     </div>
                     <div className="space-y-1 p-2">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setProfileOpen(false);
-                          exitAdminPreview();
-                        }}
-                        className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50 hover:text-[#0B1B31]"
-                      >
-                        <UserCheck className="h-3.5 w-3.5 text-slate-400" />
-                        <span>Kembali ke Portal Warga</span>
-                      </button>
                       <button
                         type="button"
                         onClick={() => {

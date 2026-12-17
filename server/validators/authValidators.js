@@ -20,6 +20,7 @@ export const loginSchema = z.object({
     .min(3, 'Email atau username minimal 3 karakter.')
     .max(254, 'Email atau username terlalu panjang.'),
   password: z.string().min(1, 'Password wajib diisi.').max(128, 'Password terlalu panjang.'),
+  remember_me: z.boolean().optional(),
 });
 
 export const registerSchema = z.object({

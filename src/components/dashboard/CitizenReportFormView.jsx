@@ -3,14 +3,12 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import {
   AlertCircle,
-  Camera,
   Check,
   ChevronRight,
   Copy,
   Crosshair,
   Eye,
   MapPin,
-  Trash2,
 } from 'lucide-react';
 import { useCivic } from '../../context/CivicContext';
 import { StatusIndicator } from '../StatusIndicator';
@@ -20,8 +18,8 @@ import {
   DEFAULT_CATEGORIES,
   isWithinBanjarBounds,
 } from '../../data/seedData';
-import { compressImageFile } from '../../utils/compressImage';
 import { getTodayIso } from '../../utils/formatters';
+import { LiveCameraCapture } from './LiveCameraCapture';
 
 const BANJAR_CENTER = [-7.3705, 108.5345];
 const CATEGORIES = DEFAULT_CATEGORIES;
@@ -67,7 +65,6 @@ export function CitizenReportFormView() {
   const [copiedCode, setCopiedCode] = useState(false);
 
   const receiptRef = useRef(null);
-  const fileInputRef = useRef(null);
   const locationInputRef = useRef(null);
   const titleInputRef = useRef(null);
   const descInputRef = useRef(null);
@@ -173,16 +170,7 @@ export function CitizenReportFormView() {
     );
   };
 
-  const handlePhotoSelect = async (file) => {
-    if (!file) return;
-    if (!file.type.startsWith('image/')) {
-      setFormError('File harus berupa gambar (JPG, PNG, atau WebP).');
-      return;
-    }
-    if (file.size > 5 * 1024 * 1024) {
-      setFormError('Ukuran foto maksimal 5 MB.');
-      return;
-    }
+  const handleCameraCapture = (dataUrl, label) => {
     setFormError('');
     setFieldErrors((prev) => {
       if (!prev.photoUrl) return prev;
@@ -190,13 +178,8 @@ export function CitizenReportFormView() {
       delete next.photoUrl;
       return next;
     });
-    try {
-      const compressed = await compressImageFile(file);
-      setPhotoUrl(compressed);
-      setPhotoName(file.name);
-    } catch {
-      setFormError('Gagal memproses file foto. Silakan pilih gambar lain.');
-    }
+    setPhotoUrl(dataUrl);
+    setPhotoName(label || 'Foto kamera');
   };
 
   const handleReset = () => {
@@ -214,7 +197,6 @@ export function CitizenReportFormView() {
     setLocationNotice('');
     setFormError('');
     setFieldErrors({});
-    if (fileInputRef.current) fileInputRef.current.value = '';
   };
 
   const clearFieldError = (key) => {
@@ -242,7 +224,7 @@ export function CitizenReportFormView() {
       nextErrors.description = 'Keterangan kondisi kerusakan wajib diisi.';
     }
     if (!photoUrl) {
-      nextErrors.photoUrl = 'Foto bukti lapangan wajib diunggah sebelum mengirim laporan.';
+      nextErrors.photoUrl = 'Foto bukti lapangan wajib diambil menggunakan kamera sebelum mengirim laporan.';
     }
 
     const missingKeys = Object.keys(nextErrors);
@@ -708,81 +690,18 @@ export function CitizenReportFormView() {
 
             <div ref={photoSectionRef} tabIndex={-1} className="outline-none">
               <span className="mb-1.5 block text-xs font-medium text-slate-700">
-                Foto bukti lapangan <span className="text-red-500">*</span>
+                Foto bukti lapangan (Kamera) <span className="text-red-500">*</span>
               </span>
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept="image/*"
-                onChange={(e) => handlePhotoSelect(e.target.files?.[0])}
-                className="hidden"
+              <LiveCameraCapture
+                photoUrl={photoUrl}
+                photoName={photoName}
+                onCapture={handleCameraCapture}
+                onClear={() => {
+                  setPhotoUrl('');
+                  setPhotoName('');
+                }}
+                hasError={!photoUrl && (Boolean(fieldErrors.photoUrl) || formError.toLowerCase().includes('foto'))}
               />
-
-              {photoUrl ? (
-                <div className="overflow-hidden rounded-lg border border-slate-200 bg-[#F8FAFC]">
-                  <img
-                    src={photoUrl}
-                    alt="Pratinjau foto"
-                    className="aspect-[16/9] max-h-[240px] w-full object-cover"
-                  />
-                  <div className="flex items-center justify-between gap-3 border-t border-slate-200/80 bg-white px-3.5 py-2.5 text-xs">
-                    <span className="truncate text-slate-600">{photoName || 'Foto terlampir'}</span>
-                    <div className="flex shrink-0 items-center gap-3">
-                      <button
-                        type="button"
-                        onClick={() => fileInputRef.current?.click()}
-                        className="font-medium text-[#0E2F5A] hover:underline"
-                      >
-                        Ganti
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setPhotoUrl('');
-                          setPhotoName('');
-                          if (fileInputRef.current) fileInputRef.current.value = '';
-                        }}
-                        className="inline-flex items-center gap-1 font-medium text-red-600 hover:text-red-700"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                        <span>Hapus</span>
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => fileInputRef.current?.click()}
-                  onDragOver={(e) => e.preventDefault()}
-                  onDrop={(e) => {
-                    e.preventDefault();
-                    handlePhotoSelect(e.dataTransfer.files?.[0]);
-                  }}
-                  className={`flex w-full items-center justify-between gap-4 rounded-lg border border-dashed px-4 py-4 text-left transition-colors ${
-                    !photoUrl && (fieldErrors.photoUrl || formError.toLowerCase().includes('foto'))
-                      ? 'border-red-400 bg-red-50/40 hover:border-red-500'
-                      : 'border-slate-300 bg-[#F8FAFC] hover:border-[#0E2F5A]/50 hover:bg-slate-50'
-                  }`}
-                >
-                  <div className="flex items-center gap-3">
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600">
-                      <Camera className="h-4 w-4" />
-                    </span>
-                    <div>
-                      <span className="block text-[13px] font-medium text-[#0B1B31]">
-                        Unggah atau seret foto kondisi lapangan
-                      </span>
-                      <span className="mt-0.5 block text-xs text-slate-500">
-                        Format JPG, PNG, atau WebP · Maksimal 5 MB
-                      </span>
-                    </div>
-                  </div>
-                  <span className="hidden shrink-0 rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-[#0B1B31] sm:inline-block">
-                    Pilih berkas
-                  </span>
-                </button>
-              )}
               {fieldErrors.photoUrl && (
                 <p role="alert" className="mt-1.5 text-xs font-medium text-red-600">
                   {fieldErrors.photoUrl}

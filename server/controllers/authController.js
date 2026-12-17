@@ -17,7 +17,8 @@ import { revokeOtherUserSessions } from '../models/sessionModel.js';
 import { hashPassword, verifyPassword } from '../services/passwordService.js';
 
 function setSessionCookie(res, session) {
-  res.cookie(config.sessionCookieName, session.token, sessionCookieOptions(config.sessionTtlMs));
+  const maxAge = session.cookieMaxAgeMs === undefined ? config.sessionTtlMs : session.cookieMaxAgeMs;
+  res.cookie(config.sessionCookieName, session.token, sessionCookieOptions(maxAge));
 }
 
 function clearSessionCookie(res) {
@@ -47,8 +48,8 @@ export async function getConfig(req, res) {
 }
 
 export async function login(req, res) {
-  const { email_or_username: emailOrUsername, password } = req.validated;
-  const session = await loginWithPassword({ emailOrUsername, password }, clientMeta(req));
+  const { email_or_username: emailOrUsername, password, remember_me: rememberMe = false } = req.validated;
+  const session = await loginWithPassword({ emailOrUsername, password, rememberMe }, clientMeta(req));
   return sessionResponse(res, session);
 }
 
