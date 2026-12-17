@@ -107,6 +107,7 @@ export const CivicProvider = ({ children }) => {
   const [activeView, setActiveView] = useState(initialRouteRef.current.activeView);
   const [activeTab, setActiveTab] = useState(initialRouteRef.current.activeTab);
   const [selectedInfraId, setSelectedInfraId] = useState(initialRouteRef.current.selectedInfraId);
+  const [pendingLandingSection, setPendingLandingSection] = useState(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedDistrictFilter, setSelectedDistrictFilter] = useState('Semua');
 
@@ -162,6 +163,13 @@ export const CivicProvider = ({ children }) => {
         setActiveView('admin');
         setActiveTab('admin-dashboard');
         return;
+      }
+      if (parsed.activeView === 'app' && !authRef.current.authUser) {
+        if (parsed.activeTab === 'report-form' || parsed.activeTab === 'my-reports') {
+          replaceNextNavRef.current = true;
+          setActiveView('login');
+          return;
+        }
       }
       isPopstateNavRef.current = true;
       setActiveView(parsed.activeView);
@@ -898,12 +906,11 @@ export const CivicProvider = ({ children }) => {
         return;
       }
       if (!authUser) {
-        if (
-          normalizedTab === 'report-form' ||
-          normalizedTab === 'my-reports' ||
-          normalizedTab === 'detail' ||
-          normalizedTab === 'review-report'
-        ) {
+        if (normalizedTab === 'report-form' || normalizedTab === 'my-reports') {
+          setActiveView('login');
+          return;
+        }
+        if (normalizedTab === 'detail' || normalizedTab === 'review-report') {
           setActiveTab(normalizedTab);
         } else {
           setActiveTab('proof');
@@ -924,8 +931,13 @@ export const CivicProvider = ({ children }) => {
     [authUser, isAdmin],
   );
 
-  const navigateToLanding = useCallback(() => {
+  const navigateToLanding = useCallback((sectionId = null) => {
+    setPendingLandingSection(typeof sectionId === 'string' ? sectionId : null);
     setActiveView('landing');
+  }, []);
+
+  const clearPendingLandingSection = useCallback(() => {
+    setPendingLandingSection(null);
   }, []);
 
   const navigateToLogin = useCallback(() => {
@@ -1080,6 +1092,14 @@ export const CivicProvider = ({ children }) => {
               replaceNextNavRef.current = true;
               return 'login';
             }
+            if (
+              view === 'app' &&
+              (initialRouteRef.current.activeTab === 'report-form' ||
+                initialRouteRef.current.activeTab === 'my-reports')
+            ) {
+              replaceNextNavRef.current = true;
+              return 'login';
+            }
             return view;
           });
         }
@@ -1113,6 +1133,8 @@ export const CivicProvider = ({ children }) => {
       activeTab,
       selectedInfraId,
       selectedInfra,
+      pendingLandingSection,
+      clearPendingLandingSection,
       searchQuery,
       selectedDistrictFilter,
       setAppMode,
@@ -1172,6 +1194,8 @@ export const CivicProvider = ({ children }) => {
       activeTab,
       selectedInfraId,
       selectedInfra,
+      pendingLandingSection,
+      clearPendingLandingSection,
       searchQuery,
       selectedDistrictFilter,
       setAppMode,

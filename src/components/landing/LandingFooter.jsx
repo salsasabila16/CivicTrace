@@ -355,8 +355,7 @@ export const LandingFooter = () => {
 
   const handleFooterSection = (sectionId) => {
     if (activeView !== 'landing') {
-      navigateToLanding()
-      window.setTimeout(() => scrollToSection(sectionId), 160)
+      navigateToLanding(sectionId)
       return
     }
     scrollToSection(sectionId)

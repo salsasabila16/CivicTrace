@@ -1,5 +1,7 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
+import { useCivic } from '../../context/CivicContext';
+import { scrollToSection } from './landingUtils';
 import { HeroSection } from './HeroSection';
 import { FeaturesSection } from './FeaturesSection';
 import { MapExplorerSection } from './MapExplorerSection';
@@ -30,6 +32,24 @@ const ScrollReveal = ({ children }) => {
 };
 
 export const LandingPage = () => {
+  const { pendingLandingSection, clearPendingLandingSection } = useCivic();
+
+  useEffect(() => {
+    if (!pendingLandingSection) return undefined;
+    const sectionId = pendingLandingSection;
+    const rafId = window.requestAnimationFrame(() => {
+      scrollToSection(sectionId);
+    });
+    const timerId = window.setTimeout(() => {
+      scrollToSection(sectionId);
+      clearPendingLandingSection();
+    }, 180);
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      window.clearTimeout(timerId);
+    };
+  }, [pendingLandingSection, clearPendingLandingSection]);
+
   return (
     <div className="ct-landing-scope min-h-screen overflow-x-clip bg-white text-[#0d1b2e]">
       <a

@@ -6,7 +6,6 @@ import {
   ExternalLink,
   FileText,
   Image as ImageIcon,
-  Lock,
   LogOut,
   MapPinned,
   Megaphone,
@@ -24,6 +23,11 @@ import { getInitials as formatUserInitials } from '../../utils/formatters';
 const CITIZEN_TABS = [
   { id: 'report-form', label: 'Lapor Kerusakan', icon: Megaphone },
   { id: 'my-reports', label: 'Status Laporan Saya', icon: FileText },
+  { id: 'proof', label: 'Bukti Penanganan', icon: ImageIcon },
+  { id: 'review-report', label: 'Laporan Ulasan', icon: MessageSquare },
+];
+
+const GUEST_TABS = [
   { id: 'proof', label: 'Bukti Penanganan', icon: ImageIcon },
   { id: 'review-report', label: 'Laporan Ulasan', icon: MessageSquare },
 ];
@@ -53,20 +57,11 @@ function GuestPortalLayout({ children, normalizedTab }) {
             </button>
 
             <div
-              className="grid w-full grid-cols-4 border-b border-slate-200/90 md:flex md:w-auto md:items-center md:gap-6 md:border-b-0 lg:gap-8"
+              className="grid w-full grid-cols-2 border-b border-slate-200/90 md:flex md:w-auto md:items-center md:gap-6 md:border-b-0 lg:gap-8"
               role="tablist"
             >
-              {CITIZEN_TABS.map((tab) => {
+              {GUEST_TABS.map((tab) => {
                 const isActive = normalizedTab === tab.id;
-                const isLocked = tab.id !== 'proof' && tab.id !== 'review-report';
-                const mobileLabel =
-                  tab.id === 'report-form'
-                    ? 'Lapor'
-                    : tab.id === 'my-reports'
-                      ? 'Status'
-                      : tab.id === 'proof'
-                        ? 'Bukti'
-                        : 'Ulasan';
                 return (
                   <button
                     key={tab.id}
@@ -75,22 +70,13 @@ function GuestPortalLayout({ children, normalizedTab }) {
                     aria-selected={isActive}
                     onClick={() => setActiveTab(tab.id)}
                     className={cn(
-                      'relative inline-flex items-center justify-center gap-1.5 whitespace-nowrap border-b-[2px] pb-2.5 pt-1 text-[13px] transition-colors md:shrink-0 md:justify-start md:pb-3 md:pt-0 md:text-[14.5px]',
+                      'relative inline-flex min-h-[42px] items-center justify-center gap-1.5 whitespace-nowrap border-b-[2px] pb-2.5 pt-1 text-[13.5px] transition-colors md:min-h-0 md:shrink-0 md:justify-start md:pb-3 md:pt-0 md:text-[14.5px]',
                       isActive
                         ? 'border-[#0B1B31] font-bold text-[#0B1B31]'
                         : 'border-transparent font-medium text-slate-500 hover:border-slate-300 hover:text-[#0B1B31]',
                     )}
                   >
-                    <span className="inline-grid md:hidden">
-                      <span
-                        className="invisible col-start-1 row-start-1 select-none font-bold"
-                        aria-hidden="true"
-                      >
-                        {mobileLabel}
-                      </span>
-                      <span className="col-start-1 row-start-1">{mobileLabel}</span>
-                    </span>
-                    <span className="hidden md:inline-grid">
+                    <span className="inline-grid">
                       <span
                         className="invisible col-start-1 row-start-1 select-none font-bold"
                         aria-hidden="true"
@@ -99,13 +85,6 @@ function GuestPortalLayout({ children, normalizedTab }) {
                       </span>
                       <span className="col-start-1 row-start-1">{tab.label}</span>
                     </span>
-                    {isLocked && (
-                      <Lock
-                        className="h-3.5 w-3.5 shrink-0 text-slate-400"
-                        strokeWidth={2}
-                        aria-hidden="true"
-                      />
-                    )}
                   </button>
                 );
               })}

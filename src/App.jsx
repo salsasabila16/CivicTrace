@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { FileText, History, LayoutDashboard, Plus, Send, Settings, ShieldCheck } from 'lucide-react';
 import { useCivic } from './context/CivicContext';
@@ -12,7 +12,6 @@ import { CitizenMyReportsView } from './components/dashboard/CitizenMyReportsVie
 import { CitizenProofView } from './components/dashboard/CitizenProofView';
 import LaporanUlasanView from './components/dashboard/LaporanUlasanView';
 import { InfrastructureDetailView } from './components/dashboard/InfrastructureDetailView';
-import { LoginRequiredGate } from './components/dashboard/LoginRequiredGate';
 import { AdminLayout } from './components/admin/AdminLayout';
 import { AdminDashboardView } from './components/admin/AdminDashboardView';
 import { AdminReportsView } from './components/admin/AdminReportsView';
@@ -26,10 +25,23 @@ import { AdminSettingsView } from './components/admin/AdminSettingsView';
 const CITIZEN_BANNER_TABS = new Set(['report-form', 'citizen-reports', 'my-reports', 'proof', 'review-report']);
 
 export default function App() {
-  const { activeView, activeTab, isAdmin, authLoading, accessMode, setActiveTab, navigateToLogin } = useCivic();
+  const {
+    activeView,
+    activeTab,
+    isAdmin,
+    authLoading,
+    accessMode,
+    pendingLandingSection,
+    setActiveTab,
+    navigateToLogin,
+  } = useCivic();
   const shouldReduceMotion = useReducedMotion();
 
+  const pendingSectionRef = useRef(pendingLandingSection);
+  pendingSectionRef.current = pendingLandingSection;
+
   useEffect(() => {
+    if (activeView === 'landing' && pendingSectionRef.current) return;
     window.scrollTo({ top: 0, behavior: 'auto' });
   }, [activeView, activeTab]);
 
@@ -101,11 +113,14 @@ export default function App() {
 
   const renderCitizenTab = () => {
     if (isGuestGated) {
-      return (
-        <LoginRequiredGate
-          feature={normalizedCitizenTab === 'my-reports' ? 'my-reports' : 'report'}
-        />
-      );
+      if (authLoading) {
+        return (
+          <div className="py-16 text-center text-sm font-medium text-slate-500">
+            Memuat halaman...
+          </div>
+        );
+      }
+      return <CitizenProofView />;
     }
     switch (normalizedCitizenTab) {
       case 'report-form':

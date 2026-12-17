@@ -59,8 +59,27 @@ export function projectItemsToPreview(items, bounds = {}) {
     });
 }
 export function scrollToSection(sectionId) {
-    const target = document.getElementById(sectionId);
-    if (target) {
-        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (sectionId === 'beranda') {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        return true;
     }
+    const target = document.getElementById(sectionId);
+    if (!target) {
+        return false;
+    }
+    const navOffset = 88;
+    const top = Math.max(0, target.getBoundingClientRect().top + window.scrollY - navOffset);
+    window.scrollTo({ top, behavior: 'smooth' });
+    return true;
+}
+
+export function scrollToSectionWhenReady(sectionId, maxWaitMs = 900) {
+    const start = Date.now();
+    const attempt = () => {
+        if (scrollToSection(sectionId)) return;
+        if (Date.now() - start < maxWaitMs) {
+            window.setTimeout(attempt, 50);
+        }
+    };
+    window.requestAnimationFrame(attempt);
 }

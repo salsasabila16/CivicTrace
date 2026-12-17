@@ -59,17 +59,24 @@ export const LandingNavbar = () => {
 
   const handleNavClick = (sectionId) => {
     setMobileMenuOpen(false);
+    setProfileOpen(false);
     if (activeView !== 'landing') {
-      navigateToLanding();
-      window.setTimeout(() => scrollToSection(sectionId), 160);
+      navigateToLanding(sectionId);
       return;
     }
-    scrollToSection(sectionId);
+    window.requestAnimationFrame(() => scrollToSection(sectionId));
   };
 
   return (
-    <header className="no-print fixed inset-x-0 top-0 z-50 flex justify-center px-5 pt-4 sm:px-8 lg:px-10">
-      <div className="w-full max-w-5xl">
+    <header className="no-print fixed inset-x-0 top-0 z-[90] flex justify-center px-5 pt-4 sm:px-8 lg:px-10">
+      {mobileMenuOpen && (
+        <div
+          aria-hidden="true"
+          onClick={() => setMobileMenuOpen(false)}
+          className="fixed inset-0 z-0 bg-[#06101f]/20 md:hidden"
+        />
+      )}
+      <div className="relative z-10 w-full max-w-5xl">
         <div className="flex h-14 items-center justify-between gap-2 rounded-full border border-slate-200/90 bg-white px-4 shadow-[0_8px_24px_-12px_rgba(13,27,46,0.16)] sm:h-16 sm:px-6 md:grid md:grid-cols-[1fr_auto_1fr] md:items-center md:gap-3">
           <a
             href="/#beranda"
@@ -226,27 +233,29 @@ export const LandingNavbar = () => {
           {mobileMenuOpen && (
             <motion.div
               id="mobile-nav-drawer"
-              initial={prefersReducedMotion ? { opacity: 1 } : { opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: 'auto' }}
-              exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, height: 0 }}
-              transition={{ duration: 0.2, ease: 'easeOut' }}
-              className="mt-2 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-md md:hidden"
+              initial={prefersReducedMotion ? { opacity: 1 } : { opacity: 0, y: -6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -4 }}
+              transition={{ duration: 0.16, ease: 'easeOut' }}
+              className="relative z-10 mt-2 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-lg md:hidden"
             >
               <nav aria-label="Navigasi seluler" className="space-y-1 px-4 py-3">
                 {NAV_LINKS.map((link) => (
-                  <a
+                  <button
                     key={link.label}
-                    href={link.href}
-                    onClick={(e) => {
-                      e.preventDefault();
-                      handleNavClick(link.id);
-                    }}
-                    className="block rounded-xl px-3.5 py-2.5 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50"
+                    type="button"
+                    onClick={() => handleNavClick(link.id)}
+                    className="flex min-h-[44px] w-full items-center rounded-xl px-3.5 py-2.5 text-left text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 active:bg-slate-100"
                   >
                     {link.label}
-                  </a>
+                  </button>
                 ))}
-                <div className="grid grid-cols-2 gap-2 pt-2">
+                <div
+                  className={cn(
+                    'grid gap-2 pt-2',
+                    !authUser && activeView === 'app' ? 'grid-cols-1' : 'grid-cols-2',
+                  )}
+                >
                   {authUser ? (
                     <button
                       type="button"
@@ -254,7 +263,7 @@ export const LandingNavbar = () => {
                         setMobileMenuOpen(false);
                         logoutUser();
                       }}
-                      className="rounded-xl border border-red-200 bg-white px-3 py-2 text-sm font-medium text-red-600 transition-colors hover:bg-red-50"
+                      className="min-h-[44px] rounded-xl border border-red-200 bg-white px-3 py-2 text-sm font-medium text-red-600 transition-colors hover:bg-red-50"
                     >
                       Keluar
                     </button>
@@ -265,26 +274,33 @@ export const LandingNavbar = () => {
                         setMobileMenuOpen(false);
                         navigateToLogin();
                       }}
-                      className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-[#0b1b31] transition-colors hover:bg-slate-50"
+                      className={cn(
+                        'min-h-[44px] rounded-xl px-3 py-2 text-sm font-semibold transition-colors',
+                        activeView === 'app'
+                          ? 'bg-[#0b1b31] text-white hover:bg-[#142c4e]'
+                          : 'border border-slate-200 bg-white font-medium text-[#0b1b31] hover:bg-slate-50',
+                      )}
                     >
-                      Login
+                      {activeView === 'app' ? 'Masuk Akun' : 'Login'}
                     </button>
                   )}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setMobileMenuOpen(false);
-                      if (isAdmin) {
-                        enterAdminPreview('admin-dashboard');
-                        return;
-                      }
-                      navigateToApp(authUser ? 'report-form' : 'proof');
-                    }}
-                    className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#0b1b31] px-3 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#142c4e]"
-                  >
-                    {isAdmin ? 'Dashboard Admin' : 'Eksplorasi'}
-                    <ArrowUpRight className="h-4 w-4" strokeWidth={1.85} aria-hidden="true" />
-                  </button>
+                  {(authUser || activeView !== 'app') && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMobileMenuOpen(false);
+                        if (isAdmin) {
+                          enterAdminPreview('admin-dashboard');
+                          return;
+                        }
+                        navigateToApp(authUser ? 'report-form' : 'proof');
+                      }}
+                      className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-[#0b1b31] px-3 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#142c4e]"
+                    >
+                      {isAdmin ? 'Dashboard Admin' : authUser ? 'Dashboard' : 'Eksplorasi'}
+                      <ArrowUpRight className="h-4 w-4" strokeWidth={1.85} aria-hidden="true" />
+                    </button>
+                  )}
                 </div>
               </nav>
             </motion.div>
