@@ -1,4 +1,6 @@
-# CivicTrace | Tim TechSquad
+<div align="center">
+  <h2> CivicTrace | Tim TechSquad</h2>
+</div> 
 
 <img width="1600" height="1058" alt="mockup" src="https://github.com/user-attachments/assets/dd2f3a00-0bee-42c8-a589-00f2e1dee462" />
 
