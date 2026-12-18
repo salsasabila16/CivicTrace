@@ -100,10 +100,10 @@ CivicTrace menjawab setiap permasalahan dengan fitur berikut:
 
 | Permasalahan                      | Solusi CivicTrace                                                                          |
 | --------------------------------- | ------------------------------------------------------------------------------------------ |
-| Laporan tersebar                  | Form lapor kerusakan terpusat dengan foto dan koordinat.                                   |
+| Laporan tersebar                  | Form lapor kerusakan terpusat dengan foto kamera langsung dan koordinat GPS.               |
 | Tidak ada riwayat per lokasi      | Model *One Location, One History*: setiap insiden ditautkan ke lokasi.                     |
-| Bukti visual tidak terdokumentasi | Penyimpanan foto sebelum/sesudah perbaikan per lokasi.                                     |
-| Status tidak transparan           | Antrean 3 tahap dan halaman riwayat yang dapat diakses publik.                             |
+| Bukti visual tidak terdokumentasi | Penyimpanan foto sebelum/sesudah perbaikan per lokasi dengan slider perbandingan.          |
+| Status tidak transparan           | Alur 4 tahap status dan panel publik yang terkurasi (sedang diproses hingga selesai).      |
 | Masalah berulang tidak terdeteksi | Aturan berulang: lokasi dengan ≥2 insiden kerusakan dan belum selesai ditandai "Berulang". |
 
 ---
@@ -111,48 +111,50 @@ CivicTrace menjawab setiap permasalahan dengan fitur berikut:
 ## 06. Keunikan dan Inovasi
 
 1. **One Location, One History:** Semua insiden kerusakan dan perbaikan pada satu lokasi tersimpan dalam satu riwayat kronologis.
-2. **Bukti sebelum/sesudah:** Slider perbandingan foto sebelum dan sesudah perbaikan pada antarmuka.
-3. **Deteksi masalah berulang:** Aturan transparan (≥2 insiden kerusakan dan belum selesai) untuk menandai lokasi prioritas.
-4. **Pembatasan wilayah:** Form laporan membatasi koordinat ke wilayah Kota Banjar (bounding box).
-5. **Real-time:** Pembaruan data infrastruktur melalui Server-Sent Events (SSE).
-6. **Akses berjenjang:** Mode tamu, warga terdaftar, dan administrator dengan hak akses berbeda.
-7. **Bukti akuntabilitas:** Setiap perubahan status tercatat dengan waktu dan pelaku (*status history*).
+2. **Bukti kamera langsung:** Foto laporan warga wajib diambil langsung dari kamera perangkat (`getUserMedia`, tanpa unggah file galeri) untuk menjaga keaslian bukti lapangan.
+3. **Bukti sebelum/sesudah interaktif:** Slider perbandingan foto sebelum dan sesudah perbaikan yang responsif di desktop maupun ponsel.
+4. **Deteksi masalah berulang:** Aturan transparan (≥2 insiden kerusakan dan belum selesai) untuk menandai lokasi prioritas.
+5. **Pembatasan wilayah:** Form laporan memvalidasi koordinat agar berada di dalam batas wilayah Kota Banjar (*bounding box*).
+6. **Real-time:** Pembaruan data infrastruktur disiarkan langsung melalui Server-Sent Events (SSE).
+7. **Isolasi hak akses & integritas data:** Pemisahan ketat antara tamu, warga terdaftar, dan administrator resmi tunggal. Admin tidak dapat mengubah isi laporan asli warga, dan laporan berstatus `Selesai` dikunci permanen (`409 Conflict`).
+8. **Bukti akuntabilitas:** Setiap perubahan status tercatat dengan waktu dan pelaku (*status history*).
 
 ---
 
 ## 07. Fitur Utama
 
-### Landing Page
+### Landing Page (`/`)
 
-- Hero Kota Banjar (Banjar Patroman) dengan pratinjau peta interaktif.
-- 4 kartu fitur, termasuk slider perbandingan bukti Sebelum/Sesudah.
-- Penjelajah peta (Map Explorer) dengan filter kondisi.
+- Hero Kota Banjar (*Banjar Patroman*) dengan navigasi konsisten dan URL bersih (*History API*).
+- 4 kartu fitur utama (Peta Infrastruktur, Riwayat Infrastruktur, Perbandingan Bukti, Deteksi Masalah Berulang).
+- Peta interaktif Kota Banjar dengan penanda kondisi (*Baik*, *Rusak ringan*, *Rusak berat*).
+- Panel **Progres Penanganan & Penyelesaian Masalah** dengan ringkasan statistik aduan, pencarian, dan filter. Hanya menampilkan laporan yang sudah terverifikasi/sedang diproses (`Diverifikasi`, `Dalam Penanganan`) dan `Selesai` (laporan `Dilaporkan` dan `Ditolak` disembunyikan).
 - FAQ.
 
-### Mode Publik (Warga/Tamu)
+### Mode Publik (Tamu / Tanpa Login)
 
-- Ringkasan kondisi infrastruktur (metrik dan grafik).
-- Peta Infrastruktur Kota Banjar (Leaflet + Esri World Street Map).
-- Form Lapor Kerusakan: unggah foto, pilih titik peta / koordinat manual / GPS, dengan pembatasan wilayah Kota Banjar.
-- Halaman Riwayat & Pola (tren bulanan, distribusi kategori, hotspot kecamatan).
-- Laporan Ulasan (penilaian penanganan).
+- **Bukti Penanganan** (`/semua-laporan` atau `/bukti-penanganan`): galeri laporan selesai lengkap dengan slider Sebelum–Sesudah interaktif dan filter kategori/kecamatan.
+- **Laporan Ulasan** (`/ulasan`): ringkasan rating kepuasan masyarakat, daftar ulasan warga, serta tombol suka (*like*) tanpa wajib login yang dibatasi **maksimal 1 kali per ulasan** melalui HMAC-SHA256 hash IP dan cookie `HttpOnly` (`ct_visitor`).
+- **Detail & Riwayat Lokasi** (`/laporan/:id`): linimasa kronologis insiden, peta titik GPS pelapor, dan perbandingan foto. Alamat email pelapor otomatis disamarkan pada respons API publik.
 
 ### Mode Warga Terdaftar
 
-- Semua fitur publik.
-- Status laporan saya (tracking code).
-- Semua laporan publik.
+- Semua akses publik (tanpa tombol/menu panel administrator).
+- **Lapor Kerusakan** (`/kirim-laporan`): pilih 1 dari 5 kategori (*Jalan*, *Jembatan*, *Drainase*, *Lampu Jalan*, *Trotoar*), tingkat kerusakan, titik koordinat peta/GPS dalam wilayah Kota Banjar, serta pengambilan foto wajib langsung dari kamera perangkat.
+- **Status Laporan Saya** (`/status-laporan`): pantau progres 4 tahap beserta kode tracking (`CT-YYYY-NNN`), serta edit detail laporan selama masih berstatus `Dilaporkan` (belum diverifikasi admin).
+- Menulis ulasan baru pada halaman **Laporan Ulasan**.
 
 ### Mode Pengelola (Administrator)
 
-- Dashboard administrator dengan metrik.
-- Manajemen aduan (daftar laporan, filter status, ekspor CSV/Print).
-- Verifikasi laporan (terima/tolak dengan alasan).
-- Penanganan & penyelesaian (ubah tahap, unggah foto bukti).
-- Data infrastruktur (tambah/edit/hapus titik, kategori).
-- Riwayat penyelesaian (arsip + restore/hapus permanen).
-- Manajemen pengguna dan pengaturan akun.
-- Cadangan JSON (reset data demo).
+Terisolasi penuh di `/admin/*` tanpa akses ke form pelaporan maupun penulisan ulasan warga:
+
+- **Dashboard** (`/admin`): ringkasan metrik dan antrean laporan.
+- **Manajemen Aduan** (`/admin/aduan`): daftar laporan masuk, filter status, dan ekspor CSV/Print.
+- **Data Infrastruktur** (`/admin/infrastruktur`): kelola titik lokasi dan kategori, serta perbarui status penanganan dan unggah foto bukti sesudah (tanpa mengubah isi laporan asli warga; laporan `Selesai` terkunci permanen).
+- **Verifikasi Laporan** (`/admin/verifikasi`): periksa detail + peta GPS laporan warga, terima laporan valid atau tolak dengan alasan yang jelas.
+- **Riwayat Penyelesaian** (`/admin/riwayat`): arsip laporan yang telah ditangani.
+- **Manajemen Pengguna** (`/admin/pengguna`): daftar akun terdaftar dengan kebijakan *single-admin* resmi CivicTrace (dikonfigurasi melalui `ADMIN_EMAIL`). Role terkunci (tidak dapat diubah menjadi admin), akun baru yang ditambahkan hanya berperan sebagai `Masyarakat`, dan akun administrator tidak dapat dihapus atau dinonaktifkan.
+- **Pengaturan** (`/admin/pengaturan`): pengaturan profil dan kata sandi akun administrator.
 
 ### Status penanganan
 
@@ -164,39 +166,37 @@ CivicTrace menjawab setiap permasalahan dengan fitur berikut:
 
 **Perjalanan warga melapor**
 
-1. Warga membuka aplikasi (mode tamu atau terdaftar).
-2. Warga mengisi form lapor kerusakan: judul, deskripsi, kategori, kondisi, foto, lokasi (peta/koordinat/GPS).
-3. Sistem memvalidasi bahwa koordinat berada dalam wilayah Kota Banjar.
-4. Laporan disimpan sebagai insiden pada lokasi (baru atau existing).
-5. Warga menerima kode tracking (format `CT-YYYY-NNN`).
-6. Warga dapat memantau status laporan di "Status Laporan Saya".
+1. Warga masuk atau mendaftar akun melalui `/login` (mendukung opsi *Ingat saya* / *Remember Me* selama 30 hari atau cookie sesi browser).
+2. Warga membuka **Lapor Kerusakan** (`/kirim-laporan`).
+3. Warga mengisi judul, deskripsi, kategori, kondisi, menentukan lokasi di peta/GPS, dan mengambil foto bukti langsung melalui kamera perangkat.
+4. Sistem memvalidasi input, tipe foto, dan memastikan koordinat berada dalam wilayah Kota Banjar.
+5. Laporan disimpan ke PostgreSQL dengan status `Dilaporkan` dan kode tracking (format `CT-YYYY-NNN`).
+6. Warga memantau progres (dan dapat mengedit sebelum diverifikasi) melalui **Status Laporan Saya** (`/status-laporan`).
 
 **Perjalanan administrator**
 
-1. Admin login melalui `/login`.
-2. Admin membuka "Verifikasi Laporan" untuk memeriksa bukti dan lokasi.
-3. Admin memverifikasi (terima) atau menolak (dengan alasan).
-4. Laporan yang diterima masuk antrean "Penanganan & Penyelesaian".
-5. Admin/petugas memperbarui tahap, mengunggah foto bukti, menambah catatan.
-6. Saat selesai, status menjadi `Selesai`, kondisi lokasi menjadi `Baik`, foto bukti tersimpan.
-7. Riwayat tersimpan untuk audit dan publikasi.
+1. Admin masuk melalui `/login` dan otomatis diarahkan ke `/admin`.
+2. Admin membuka **Verifikasi Laporan** (`/admin/verifikasi`) untuk memeriksa bukti foto dan titik GPS pelapor.
+3. Admin menerima laporan valid (`Diverifikasi`) atau menolaknya (`Ditolak`) disertai alasan.
+4. Pada **Data Infrastruktur** (`/admin/infrastruktur`), admin memperbarui tahap ke `Dalam Penanganan` hingga `Selesai`, menambahkan catatan tindak lanjut, dan mengunggah foto bukti sesudah perbaikan.
+5. Saat status menjadi `Selesai`, kondisi lokasi diperbarui menjadi `Baik`, data otomatis **dikunci permanen**, dan tampil di halaman **Bukti Penanganan** publik.
 
 **Proses data**
 
-- Frontend (React SPA) memanggil API melalui proxy Vite (`/api`).
-- Backend Express memvalidasi sesi (cookie HttpOnly) dan CSRF.
-- Data infrastruktur dan laporan disimpan di PostgreSQL.
-- Pembaruan infrastruktur disiarkan via SSE ke klien yang terhubung.
+- Frontend (React SPA dengan routing bersih via History API di `src/utils/routes.js`) memanggil API melalui `/api` (diteruskan proxy Vite saat lokal dan rewrite `vercel.json` saat produksi).
+- Backend Express memvalidasi sesi (cookie `HttpOnly` + `SameSite=Lax`), token CSRF (`X-CSRF-Token`), RBAC berbasis database, validasi input/foto, serta rate limiting.
+- Data pengguna, sesi, infrastruktur, laporan, ulasan, dan data *like* disimpan di PostgreSQL dengan parameterized query (`$1, $2, ...`).
+- Pembaruan data disiarkan secara real-time melalui SSE (`/api/infrastructures/stream` dan `/api/reports/stream`).
 
 ---
 
 ## 09. Target Pengguna
 
-| Pengguna        | Deskripsi                | Hak akses                                                                         |
-| --------------- | ------------------------ | --------------------------------------------------------------------------------- |
-| Tamu (Guest)    | Pengunjung tanpa akun.   | Lihat peta, ringkasan, semua laporan, riwayat.                                    |
-| Warga terdaftar | Masyarakat dengan akun.  | Semua fitur tamu + lapor kerusakan + status laporan saya.                         |
-| Administrator   | Pengelola infrastruktur. | Semua fitur warga + verifikasi, penanganan, manajemen data, pengguna, pengaturan. |
+| Pengguna        | Deskripsi                | Hak akses                                                                                                                                    |
+| --------------- | ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| Tamu (Guest)    | Pengunjung tanpa akun.   | Melihat beranda, peta interaktif, progres publik terkurasi, Bukti Penanganan, detail riwayat lokasi, dan Laporan Ulasan (like 1× per ulasan). |
+| Warga terdaftar | Masyarakat dengan akun.  | Semua akses tamu + mengirim laporan (kamera langsung), mengedit laporan sebelum diverifikasi, memantau Status Laporan Saya, dan menulis ulasan. |
+| Administrator   | Pengelola infrastruktur. | Terisolasi di panel `/admin/*`: verifikasi, ubah status & unggah bukti penanganan, kelola data infrastruktur, pengguna, dan pengaturan.       |
 
 ---
 
@@ -208,60 +208,73 @@ CivicTrace menjawab setiap permasalahan dengan fitur berikut:
 - Vite 6
 - Tailwind CSS v4 (`@tailwindcss/vite`)
 - Framer Motion
-- Leaflet + Esri World Street Map
-- Recharts
+- Leaflet (Google Maps tile layer)
 - Lucide React (ikon)
+- `clsx`, `tailwind-merge`
 
 ### Backend
 
 - Node.js (ESM)
 - Express 4
 - PostgreSQL (`pg`)
-- `@node-rs/argon2` (hash password)
+- `@node-rs/argon2` (hash password Argon2id)
 - `cookie-parser`, `cors`, `helmet`
 - `express-rate-limit`
 - `zod` (validasi)
-- `google-auth-library` (OAuth Google)
 - `dotenv`
+
+### Pengujian (Development)
+
+- `node:test` + `supertest` (35 pengujian mencakup autentikasi, RBAC, kebijakan *single-admin*, guest like, penguncian laporan `Selesai`, sanitasi PII, dan proteksi SQL injection).
 
 ### Database
 
-- PostgreSQL (lokal atau Supabase).
-- Migrasi SQL di `server/db/migrations/` (`001_auth.sql`, `002_reports.sql`, `003_infrastructures.sql`).
+- PostgreSQL (lokal untuk pengembangan, Railway/managed PostgreSQL untuk produksi).
+- Migrasi SQL otomatis di `server/db/migrations/`:
+  - `001_auth.sql` — tabel pengguna, sesi, dan reset password.
+  - `002_reports.sql` — tabel laporan dasar.
+  - `003_infrastructures.sql` — tabel titik infrastruktur dan riwayat insiden (JSONB).
+  - `004_reviews.sql` — tabel ulasan masyarakat.
+  - `005_security_and_indexes.sql` — indeks performa dan penguatan keamanan.
+  - `006_review_likes.sql` — tabel *like* ulasan per akun terdaftar.
+  - `007_guest_review_likes.sql` — tabel *like* ulasan tamu (unique index per `visitor_hash` dan `ip_hash`).
 
 ### Tools & Scripts
 
 - `npm run dev` — jalankan frontend + backend bersamaan.
-- `npm run build` — build produksi Vite.
-- `npm run server` — jalankan backend saja.
-- `npm run server:dev` — backend dengan watch.
-- `npm run db:migrate` — jalankan migrasi.
-- `npm run seed:admin` — seed akun admin.
-- `npm run test:server` — uji server.
+- `npm run dev:web` — jalankan frontend Vite saja.
+- `npm run build` — build produksi Vite ke folder `dist/`.
+- `npm run preview` — pratinjau hasil build produksi.
+- `npm run server` — jalankan backend Express saja.
+- `npm run server:dev` — backend dengan mode `--watch`.
+- `npm run db:migrate` — jalankan migrasi database PostgreSQL.
+- `npm run seed:admin` — buat/perbarui akun administrator awal.
+- `npm run test:server` — jalankan seluruh 35 pengujian backend.
 
 ### Cara Menjalankan Secara Lokal
 
 1. Prasyarat: Node.js 18+, PostgreSQL.
-2. Salin `.env.example` ke `.env` (root) dan `server/.env`, lalu isi `DATABASE_URL` dan `SESSION_SECRET`.
+2. Salin `.env.example` ke `.env` (root), lalu buat `server/.env` berisi `DATABASE_URL`, `SESSION_SECRET` (minimal 32 karakter saat `NODE_ENV=production`), `FRONTEND_URL=http://localhost:5173`, `BACKEND_URL=http://localhost:4000`, serta opsional `ADMIN_EMAIL` dan `ADMIN_PASSWORD`.
 3. Instal dependensi:
-   ```
+   ```bash
    npm install
    ```
 4. Jalankan migrasi:
-   ```
+   ```bash
    npm run db:migrate
    ```
 5. (Opsional) Seed admin:
-   ```
+   ```bash
    npm run seed:admin
    ```
 6. Jalankan aplikasi:
-   ```
+   ```bash
    npm run dev
    ```
    Frontend: `http://localhost:5173`, Backend: `http://localhost:4000`.
-7. Build produksi:
-   ```
+7. Uji backend & build produksi:
+   ```bash
+   npm run test:server
    npm run build
    ```
 
@@ -275,17 +288,17 @@ CivicTrace menjawab setiap permasalahan dengan fitur berikut:
 │  React SPA  │ ◄─────────────────── │  (Node.js)     │ ◄─────────── │              │
 └─────────────┘   HttpOnly cookie    └────────────────┘              └──────────────┘
        │                                    │
-       │  Server-Sent Events (SSE)          │  Google OAuth (backend)
+       │  Server-Sent Events (SSE)          │  Helmet CSP + CSRF + Rate Limit
        └────────────────────────────────────┘
 ```
 
-- **Frontend** (React SPA) berjalan di port 5173 (dev) dan memanggil API via `/api`.
-- **Vite proxy** meneruskan `/api` ke backend `localhost:4000`.
-- **Backend** Express menangani autentikasi, laporan, infrastruktur, dan SSE.
-- **Sesi** disimpan di cookie HttpOnly + token CSRF di header.
-- **Database** PostgreSQL dengan migrasi otomatis saat boot.
-- **Realtime** via SSE (`/api/reports/stream`) untuk perubahan laporan dan infrastruktur.
-- **Penyimpanan lokal** (localStorage) untuk cache frontend: kategori, laporan saya, laporan terhapus, data demo.
+- **Frontend** (React SPA) berjalan di port 5173 (dev) atau di-deploy di Vercel, memanggil API via `/api`.
+- **Proxy / Rewrite:** Vite meneruskan `/api` ke `localhost:4000` saat pengembangan; `vercel.json` meneruskan `/api` ke backend Railway di produksi.
+- **Backend** Express menangani autentikasi, RBAC, laporan, infrastruktur, ulasan, dan SSE (juga dapat melayani `dist/` langsung saat deploy full-stack).
+- **Sesi & Keamanan:** Cookie `HttpOnly` + token CSRF di header, hash password Argon2id, query PostgreSQL terparameterisasi, sanitasi URL foto, dan *rate limiter* terpisah per kategori endpoint.
+- **Database** PostgreSQL sebagai sumber data tunggal (*single source of truth*) dengan migrasi otomatis saat boot.
+- **Realtime** via SSE (`/api/infrastructures/stream` dan `/api/reports/stream`) untuk pembaruan data tanpa muat ulang manual.
+- **Penyimpanan lokal** (`localStorage`) hanya digunakan untuk preferensi UI ringan (daftar kategori & arsip hapus lokal), bukan untuk menyimpan token sesi atau data laporan utama.
 
 ---
 
@@ -296,68 +309,82 @@ CivicTrace/
 ├── index.html
 ├── package.json
 ├── vite.config.js
+├── vercel.json                 # Konfigurasi rewrite API & SPA Vercel
 ├── .env.example
+├── .gitignore
+├── README.md
+├── SECURITY_AUDIT.md           # Laporan audit keamanan
+├── DATABASE_AUDIT.md           # Laporan audit database
+├── CLEAN_CODE_AUDIT.md         # Laporan audit clean code
+├── REFACTORING_REPORT.md       # Laporan hasil refactoring
 ├── public/
 │   ├── favicon.svg
 │   └── images/                 # Aset foto dokumentasi
-├── assets/                     # Aset brand (logo, ikon peta)
 ├── src/
-│   ├── App.jsx                 # Routing tampilan (landing/login/app/admin)
+│   ├── App.jsx                 # Root tampilan & proteksi view (landing/login/app/admin)
 │   ├── main.jsx
 │   ├── index.css
 │   ├── components/
-│   │   ├── landing/            # Landing page & penjelajah peta
-│   │   ├── dashboard/          # Tampilan warga
-│   │   ├── admin/              # Panel administrator
-│   │   ├── auth/               # Halaman login
-│   │   └── shared/             # Komponen bersama (reportUi, dll.)
+│   │   ├── BanjarTileMap.jsx   # Peta interaktif Leaflet Kota Banjar
+│   │   ├── BeforeAfterSlider.jsx # Slider perbandingan foto sebelum-sesudah
+│   │   ├── CivicLogo.jsx
+│   │   ├── StatusIndicator.jsx
+│   │   ├── ui.jsx
+│   │   ├── landing/            # Landing page, navbar, penjelajah peta & panel publik
+│   │   ├── dashboard/          # Portal warga (form kamera, status, bukti, ulasan, detail)
+│   │   ├── admin/              # Panel administrator (/admin/*)
+│   │   ├── auth/               # Halaman login & pendaftaran
+│   │   └── shared/             # Komponen bersama (reportUi, peta lokasi modal, dll.)
 │   ├── context/
-│   │   └── CivicContext.jsx    # State global & logika bisnis
+│   │   └── CivicContext.jsx    # State global, sinkronisasi SSE & sesi
 │   ├── data/
-│   │   └── seedData.js         # Data demo & konstanta wilayah
-│   └── lib/
-│       └── authApi.js          # Klien API autentikasi
-├── server/
-│   ├── index.js                # Entry point server
-│   ├── app.js                  # Konfigurasi Express
-│   ├── config/env.js           # Konfigurasi environment
-│   ├── db/
-│   │   ├── index.js            # Pool & migrasi
-│   │   └── migrations/         # SQL migrasi
-│   ├── models/                 # Akses data (user, report, infra, session, passwordReset)
-│   ├── routes/                 # auth, admin, report, infrastructure
-│   ├── controllers/            # authController
-│   ├── middleware/             # auth, validate, rateLimit, errorHandler
-│   ├── services/               # realtimeService
-│   ├── validators/             # skema validasi
-│   ├── utils/                  # helper
-│   ├── scripts/                # dev-all, migrate, seed-admin
-│   └── tests/                  # uji server
-└── node_modules/
+│   │   └── seedData.js         # Konstanta wilayah (bounding box) & kategori default
+│   ├── lib/
+│   │   └── authApi.js          # Klien API frontend (fetch + CSRF token)
+│   └── utils/                  # routes.js, civicMetrics.js, compressImage.js, formatters.js, cn.js
+└── server/
+    ├── index.js                # Entry point server & penegakan single-admin
+    ├── app.js                  # Konfigurasi Express, Helmet CSP, CORS & routing
+    ├── config/env.js           # Konfigurasi environment & redactDatabaseUrl
+    ├── controllers/            # authController.js
+    ├── data/                   # seedInfrastructures.js (opsional)
+    ├── db/
+    │   ├── index.js            # Pool PostgreSQL, transaksi & migrasi otomatis
+    │   └── migrations/         # 001_auth.sql s/d 007_guest_review_likes.sql
+    ├── middleware/             # authenticate, validate, rateLimit, errorHandler
+    ├── models/                 # user, report, infra, review, session, passwordReset
+    ├── routes/                 # auth, admin, report, infrastructure, review
+    ├── services/               # authService, mailService, passwordService, realtimeService
+    ├── validators/             # authValidators, infrastructureValidators
+    ├── utils/                  # asyncHandler, crypto, errors
+    ├── scripts/                # dev-all, migrate, seed-admin, seed-infrastructures
+    └── tests/                  # auth, infra, rbac, security-validators (35 test)
 ```
 
 ---
 
 ## 13. Tampilan Aplikasi
 
-Berikut halaman utama yang tersedia (screenshot dapat ditambahkan di `docs/screenshots/`):
+Berikut halaman utama yang tersedia:
 
-| Halaman                   | Deskripsi                                           |
-| ------------------------- | --------------------------------------------------- |
-| Landing Page              | Hero Kota Banjar, pratinjau peta, kartu fitur, FAQ. |
-| Login                     | Form masuk dan daftar akun.                         |
-| Dashboard Warga           | Ringkasan kondisi, peta infrastruktur, form lapor.  |
-| Semua Laporan             | Daftar laporan publik dengan status dan bukti.      |
-| Status Laporan Saya       | Tracking laporan milik pengguna.                    |
-| Detail Infrastruktur      | Riwayat insiden per lokasi dan bukti foto.          |
-| Dashboard Admin           | Metrik dan antrean laporan.                         |
-| Verifikasi Laporan        | Verifikasi bukti dan lokasi laporan.                |
-| Penanganan & Penyelesaian | Update tahap dan unggah bukti perbaikan.            |
-| Data Infrastruktur        | Kelola titik dan kategori.                          |
-| Riwayat Penyelesaian      | Arsip laporan selesai.                              |
-| Manajemen Pengguna        | Kelola akun dan hak akses.                          |
+| Halaman                   | Path URL                           | Deskripsi                                                          |
+| ------------------------- | ---------------------------------- | ------------------------------------------------------------------ |
+| Landing Page              | `/`                                | Hero Kota Banjar, 4 fitur, peta interaktif, progres publik, FAQ.   |
+| Login & Daftar            | `/login`                           | Form masuk (dengan *Ingat saya*) dan pendaftaran akun warga.       |
+| Lapor Kerusakan           | `/kirim-laporan`                   | Form laporan warga dengan kamera langsung & titik GPS (perlu login). |
+| Status Laporan Saya       | `/status-laporan`                  | Tracking 4 tahap & edit laporan sebelum diverifikasi (perlu login). |
+| Bukti Penanganan          | `/semua-laporan`                   | Galeri laporan selesai dengan slider Sebelum–Sesudah interaktif.   |
+| Laporan Ulasan            | `/ulasan`                          | Rating kepuasan & ulasan masyarakat (like 1× per pengunjung).      |
+| Detail Infrastruktur      | `/laporan/:id`                     | Riwayat insiden kronologis per lokasi, peta GPS, dan bukti foto.   |
+| Dashboard Admin           | `/admin`                           | Metrik ringkas dan antrean laporan.                                |
+| Manajemen Aduan           | `/admin/aduan`                     | Daftar laporan, filter status, dan ekspor CSV/Print.               |
+| Verifikasi Laporan        | `/admin/verifikasi`                | Verifikasi bukti foto dan lokasi GPS laporan (terima/tolak).       |
+| Data Infrastruktur        | `/admin/infrastruktur`             | Kelola titik lokasi, ubah status penanganan & unggah bukti sesudah. |
+| Riwayat Penyelesaian      | `/admin/riwayat`                   | Arsip laporan yang telah selesai ditangani.                        |
+| Manajemen Pengguna        | `/admin/pengguna`                  | Kelola akun masyarakat (role administrator terkunci tunggal).      |
+| Pengaturan                | `/admin/pengaturan`                | Pengaturan profil dan kata sandi administrator.                    |
 
-Contoh aset visual yang tersedia di `public/images/`: `Banjar.jpg`, `road-before.jpg`, `bridge-before.jpg`, `street-good.jpg`, `hero-skyline.jpg`.
+Contoh aset visual yang tersedia di `public/images/`: `Banjar.jpg`, `road-before.jpg`, `bridge-before.jpg`, `drainage-before.jpg`, `street-good.jpg`, `hero-skyline.jpg`.
 
 ---
 
@@ -366,22 +393,21 @@ Contoh aset visual yang tersedia di `public/images/`: `Banjar.jpg`, `road-before
 **Potensi dampak**
 
 - Meningkatkan transparansi penanganan infrastruktur publik.
-- Mempercepat respon terhadap kerusakan melalui data terpusat.
-- Menyediakan bukti visual untuk akuntabilitas.
-- Mendukung perencanaan pemeliharaan berbasis data (deteksi berulang).
+- Mempercepat respon terhadap kerusakan melalui data terpusat dan terverifikasi.
+- Menyediakan bukti visual autentik untuk akuntabilitas penanganan.
+- Mendukung perencanaan pemeliharaan berbasis data (deteksi masalah berulang).
 
 **Keterbatasan saat ini**
 
-- Backend infrastruktur memerlukan autentikasi untuk akses data (endpoint `GET /api/infrastructures` dilindungi).
-- Penyimpanan foto menggunakan URL (belum unggah file ke storage eksternal).
-- Beberapa state frontend masih disimpan di localStorage (cache demo).
-- Belum ada notifikasi (email/push) untuk perubahan status.
-- Cakupan wilayah terbatas pada Kota Banjar.
+- Penyimpanan foto bukti masih menggunakan data terkompresi/URL di database (belum memakai object storage eksternal seperti S3/Cloudflare R2).
+- Fitur pengambilan foto pelaporan warga mewajibkan izin kamera perangkat pada konteks aman (HTTPS atau `localhost`).
+- Belum ada notifikasi otomatis (email/WhatsApp/push) kepada pelapor saat status laporan berubah.
+- Cakupan validasi koordinat terbatas pada 4 kecamatan di Kota Banjar (*Banjar*, *Pataruman*, *Purwaharja*, *Langensari*).
 
 **Roadmap pengembangan**
 
-1. Unggah foto ke storage (S3/Supabase Storage) dan simpan URL.
-2. Notifikasi status laporan (email/WhatsApp) ke pelapor.
+1. Unggah foto ke object storage eksternal (S3/Cloudflare R2/Supabase Storage) dan simpan URL-nya.
+2. Notifikasi status laporan otomatis (email/WhatsApp) ke pelapor.
 3. Dashboard analitik lanjutan dan ekspor laporan (PDF).
 4. Dukungan multi-kota/multi-instansi.
 5. Aplikasi mobile (PWA) untuk pelaporan di lapangan.
