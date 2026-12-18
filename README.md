@@ -12,7 +12,8 @@ Anggota Tim:
 1. Salsa Sabila Humaira
 2. Faith Haziq Shabiran Cesaello
 3. Hadziq Nadhiril Afkar Haqiqi
-4. 
+
+   
 01. CivicTrace
 CivicTrace adalah platform web berbasis lokasi yang membantu masyarakat dan pemerintah Kota Banjar memantau, melaporkan, dan menangani kerusakan infrastruktur publik (jalan, jembatan, drainase, lampu jalan, dan trotoar). Aplikasi ini menggabungkan peta interaktif, riwayat insiden per lokasi, bukti foto sebelum dan sesudah, serta antrean penanganan yang terstruktur.
 
