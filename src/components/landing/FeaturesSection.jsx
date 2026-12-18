@@ -82,7 +82,7 @@ function FeatureImage({ feature }) {
         src={feature.image}
         alt={feature.imageAlt}
         className={`h-full w-full ${feature.id === 'peta-infrastruktur' || feature.id === 'perbandingan-bukti' || feature.id === 'riwayat-infrastruktur' || feature.id === 'deteksi-masalah-berulang' ? 'object-contain' : 'object-cover'} ${feature.id === 'perbandingan-bukti' || feature.id === 'riwayat-infrastruktur' || feature.id === 'deteksi-masalah-berulang' ? 'scale-110' : ''}`}
-        loading="lazy"
+        loading="eager"
         decoding="async"
         draggable={false}
       />
