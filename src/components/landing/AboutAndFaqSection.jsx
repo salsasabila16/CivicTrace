@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { ChevronDown } from 'lucide-react';
-import { Eyebrow } from '../ui';
 
 const FAQ_ITEMS = [
   {

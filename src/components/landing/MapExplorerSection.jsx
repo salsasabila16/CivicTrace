@@ -1,7 +1,6 @@
 import React from 'react';
 import { BanjarTileMap } from '../BanjarTileMap';
 import { useCivic } from '../../context/CivicContext';
-import { Eyebrow } from '../ui';
 import { MapExplorerBackground } from './MapExplorerBackground';
 import { PublicExplorationPanel } from './PublicExplorationPanel';
 import './mapExplorer.css';
