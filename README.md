@@ -2,6 +2,8 @@
   <h2>Tim TechSquad | CivicTrace</h2>
 </div>
 
+<img width="1535" height="1024" alt="mockup" src="https://github.com/user-attachments/assets/79cc88d6-b5d6-4771-be4f-acd0ec129b41" />
+
 Makna Nama CivicTrace
 - Civic = Warga negara, masyarakat, atau kepentingan publik.
 - Trace = Melacak, menelusuri, atau memantau perkembangan.
@@ -9,9 +11,9 @@ Secara keseluruhan, CivicTrace menggambarkan sebuah platform yang membantu masya
 
 Dikembangkan oleh Tim TechSquad
 Anggota Tim:
-1. Salsa Sabila Humaira
-2. Faith Haziq Shabiran Cesaello
-3. Hadziq Nadhiril Afkar Haqiqi
+- Salsa Sabila Humaira
+- Faith Haziq Shabiran Cesaello
+- Hadziq Nadhiril Afkar Haqiqi
 
    
 01. CivicTrace
