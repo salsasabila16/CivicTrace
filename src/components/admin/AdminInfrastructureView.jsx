@@ -46,7 +46,6 @@ export const AdminInfrastructureView = () => {
   const [errorBanner, setErrorBanner] = useState('');
   const [handlingReport, setHandlingReport] = useState(null);
 
-  // Location modal state
   const [editingInfra, setEditingInfra] = useState(null); // null | 'new' | infra object
   const [formState, setFormState] = useState({
     name: '',

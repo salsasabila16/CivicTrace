@@ -25,10 +25,7 @@ export const CONDITION_STYLES = {
     },
 };
 export { formatDateId } from '../../utils/formatters';
-/**
- * Projects lat/lng coordinates of infrastructure items onto a 2D map preview frame
- * while keeping pins inside safe visible bounds away from overlays and edges.
- */
+// Memetakan lat/lng ke posisi pin pada pratinjau peta.
 export function projectItemsToPreview(items, bounds = {}) {
     if (items.length === 0)
         return [];

@@ -89,11 +89,7 @@ export function sanitizeCategory(category) {
   return ALLOWED_CATEGORIES.has(clean) ? clean : clean;
 }
 
-/**
- * Strips private reporter identifiers (email addresses & internal user UUIDs)
- * from public infrastructure responses while marking `isOwner` for the authenticated
- * author and preserving full operational fields for authenticated administrators.
- */
+// Sembunyikan email dan ID internal pelapor dari respons publik.
 export function sanitizeInfrastructureForViewer(item, viewerUser) {
   if (!item) return null;
   const isAdmin = viewerUser?.role === 'admin';

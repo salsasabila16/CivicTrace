@@ -45,10 +45,7 @@ export function getInitials(name, { isAdmin = false, fallback = 'WG' } = {}) {
   return clean.slice(0, 2).toUpperCase() || fallback;
 }
 
-/**
- * Formats a deterministic citizen-friendly tracking code (e.g. CT-2026-482)
- * from an incident ID.
- */
+// Kode pelacakan dari ID insiden, mis. CT-2026-482.
 export function formatTrackingCode(incidentId) {
   let hash = 0;
   const source = String(incidentId || '');

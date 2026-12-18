@@ -110,8 +110,7 @@ export const BeforeAfterSlider = ({
     [updatePercentForElement],
   );
 
-  // Use window-level listeners while dragging so fast mouse/touch sweeps stay responsive
-  // even when the pointer leaves the card bounds on laptop or mobile browsers.
+  // Listener di window supaya drag tetap jalan saat pointer keluar dari kartu.
   useEffect(() => {
     if (!isDragging) return undefined;
     const onPointerMove = (e) => {

@@ -1,9 +1,5 @@
-/**
- * Client for the CivicTrace backend (server/).
- *
- * Base URL: VITE_API_URL when set, otherwise `/api` (proxied by Vite locally and Vercel in prod).
- * The session lives in an HttpOnly cookie, so no token is stored in localStorage.
- */
+// Klien API backend. Base URL: VITE_API_URL, atau `/api` (proxy Vite/Vercel).
+// Sesi ada di cookie HttpOnly, bukan di localStorage.
 
 export const API_BASE = (import.meta.env.VITE_API_URL || '/api').replace(/\/+$/, '');
 

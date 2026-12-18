@@ -27,22 +27,14 @@ export function isWithinBanjarBounds(lat, lng) {
         lng >= BANJAR_BOUNDS.minLng &&
         lng <= BANJAR_BOUNDS.maxLng);
 }
-/**
- * Transparent rule for recurring infrastructure issues:
- * A location is flagged as "Berulang" when it has >= 2 incidents
- * with type === 'Kerusakan' recorded at the same location.
- */
+// Lokasi "Berulang" = punya minimal 2 insiden bertipe Kerusakan.
 export function getDamageIncidentCount(item) {
     return item.incidents.filter((inc) => inc.type === 'Kerusakan').length;
 }
 export function isRecurringLocation(item) {
     return getDamageIncidentCount(item) >= 2;
 }
-/**
- * Active recurring rule:
- * Returns true only when a location has >= 2 damage incidents AND
- * has not yet been resolved (condition !== 'Baik' && resolutionStatus !== 'Selesai').
- */
+// Berulang dan belum selesai.
 export function isActiveRecurringLocation(item) {
     return (getDamageIncidentCount(item) >= 2 &&
         item.condition !== 'Baik' &&

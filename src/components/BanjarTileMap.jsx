@@ -58,7 +58,6 @@ export const BanjarTileMap = ({ items, selectedId = null, onSelect, zoom = 13, i
     useEffect(() => {
         onSelectRef.current = onSelect;
     }, [onSelect]);
-    // Initialize Leaflet map once per mount (React StrictMode safe)
     useEffect(() => {
         const container = containerRef.current;
         if (!container)
@@ -85,7 +84,6 @@ export const BanjarTileMap = ({ items, selectedId = null, onSelect, zoom = 13, i
         const markersLayer = L.layerGroup().addTo(map);
         mapRef.current = map;
         markersLayerRef.current = markersLayer;
-        // Ensure tiles fill cleanly after mount and CSS/Framer Motion transforms
         const rafId = window.requestAnimationFrame(() => {
             map.invalidateSize({ animate: false });
         });
@@ -109,7 +107,6 @@ export const BanjarTileMap = ({ items, selectedId = null, onSelect, zoom = 13, i
             markersLayerRef.current = null;
         };
     }, [interactive, zoom]);
-    // Render/update teardrop markers whenever items or selectedId change
     useEffect(() => {
         const layer = markersLayerRef.current;
         if (!layer)

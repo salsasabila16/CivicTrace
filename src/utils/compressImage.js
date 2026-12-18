@@ -1,7 +1,4 @@
-/**
- * Compresses an uploaded image file to a lightweight JPEG DataURL (max 1280px)
- * so database storage and API uploads stay fast and reliable across devices.
- */
+// Kompres gambar ke JPEG DataURL (maks 1280px) agar ringan disimpan.
 export function compressImageFile(file, { maxDimension = 1280, quality = 0.82 } = {}) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();

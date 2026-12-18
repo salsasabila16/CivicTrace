@@ -48,7 +48,6 @@ export const InfrastructureDetailView = () => {
             return undefined;
         return items.find((entry) => entry.id === selectedInfraId) ?? items[0];
     }, [items, selectedInfraId]);
-    // Management draft state synced to selected item
     const [draftStatus, setDraftStatus] = useState('Dilaporkan');
     const [draftCondition, setDraftCondition] = useState('Rusak Ringan');
     const [draftBeforePhoto, setDraftBeforePhoto] = useState('');

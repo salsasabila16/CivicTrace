@@ -322,7 +322,6 @@ export const CivicProvider = ({ children }) => {
         upsertLocalItem(saved);
         return { ok: true, item: saved };
       } catch (error) {
-        // Re-sync from PostgreSQL so UI never drifts from DB truth
         refreshInfrastructures();
         return { ok: false, error: error?.message || 'Gagal memperbarui data di database.' };
       }

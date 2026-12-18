@@ -8,10 +8,7 @@ import { MapExplorerSection } from './MapExplorerSection';
 import { AboutAndFaqSection } from './AboutAndFaqSection';
 import { LandingFooter } from './LandingFooter';
 
-/**
- * Lightweight GPU-only scroll reveal (opacity + translateY) without unmounting heavy
- * Leaflet maps mid-scroll, eliminating layout shift and scroll jank.
- */
+// Reveal saat di-scroll tanpa meng-unmount peta Leaflet.
 const ScrollReveal = ({ children }) => {
   const prefersReducedMotion = useReducedMotion();
 

@@ -32,8 +32,4 @@ Thumbs.db
 .idea/
 *.local
 
-# Local agent config & archives
-.agents/
-.freebuff/
-skills-lock.json
 assets.zip
