@@ -27,7 +27,7 @@ export const CONDITION_STYLES = {
 export { formatDateId } from '../../utils/formatters';
 // Memetakan lat/lng ke posisi pin pada pratinjau peta.
 export function projectItemsToPreview(items, bounds = {}) {
-    if (items.length === 0)
+    if (!Array.isArray(items) || items.length === 0)
         return [];
     const minX = bounds.minX ?? 14;
     const maxX = bounds.maxX ?? 86;

@@ -29,13 +29,15 @@ export function isWithinBanjarBounds(lat, lng) {
 }
 // Lokasi "Berulang" = punya minimal 2 insiden bertipe Kerusakan.
 export function getDamageIncidentCount(item) {
-    return item.incidents.filter((inc) => inc.type === 'Kerusakan').length;
+    if (!item || !Array.isArray(item.incidents)) return 0;
+    return item.incidents.filter((inc) => inc?.type === 'Kerusakan').length;
 }
 export function isRecurringLocation(item) {
     return getDamageIncidentCount(item) >= 2;
 }
 // Berulang dan belum selesai.
 export function isActiveRecurringLocation(item) {
+    if (!item) return false;
     return (getDamageIncidentCount(item) >= 2 &&
         item.condition !== 'Baik' &&
         item.resolutionStatus !== 'Selesai');

@@ -86,7 +86,7 @@ export function validateStatusAndCondition(body) {
 export function sanitizeCategory(category) {
   const clean = sanitizeText(category, 60);
   if (!clean) return 'Jalan';
-  return ALLOWED_CATEGORIES.has(clean) ? clean : clean;
+  return ALLOWED_CATEGORIES.has(clean) ? clean : 'Jalan';
 }
 
 // Sembunyikan email dan ID internal pelapor dari respons publik.

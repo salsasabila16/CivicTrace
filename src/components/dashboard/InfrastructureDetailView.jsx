@@ -75,12 +75,12 @@ export const InfrastructureDetailView = () => {
     const sortedIncidents = useMemo(() => {
         if (!item)
             return [];
-        return [...item.incidents].sort((a, b) => b.date.localeCompare(a.date));
+        return [...(item.incidents || [])].sort((a, b) => String(b?.date || '').localeCompare(String(a?.date || '')));
     }, [item]);
     const damageCount = useMemo(() => (item ? getDamageIncidentCount(item) : 0), [item]);
     const activeRecurring = useMemo(() => (item ? isActiveRecurringLocation(item) : false), [item]);
     const historicalRecurring = useMemo(() => (item ? isRecurringLocation(item) : false), [item]);
-    const resolvedCount = useMemo(() => (item ? item.incidents.filter((inc) => inc.resolutionStatus === 'Selesai').length : 0), [item]);
+    const resolvedCount = useMemo(() => (item ? (item.incidents || []).filter((inc) => inc?.resolutionStatus === 'Selesai').length : 0), [item]);
     const uniqueIncidentPhotos = useMemo(() => {
         const seen = new Set();
         if (item?.beforePhotoUrl)
@@ -100,9 +100,9 @@ export const InfrastructureDetailView = () => {
         if (!item)
             return 0;
         let count = uniqueIncidentPhotos.length;
-        if (item.beforePhotoUrl.trim())
+        if (item.beforePhotoUrl?.trim())
             count += 1;
-        if (item.afterPhotoUrl.trim())
+        if (item.afterPhotoUrl?.trim())
             count += 1;
         return count;
     }, [item, uniqueIncidentPhotos.length]);
@@ -201,10 +201,10 @@ export const InfrastructureDetailView = () => {
     ];
     const comparisonCaption = useMemo(() => {
         const parts = [];
-        if (item.beforeCaption.trim()) {
+        if (item.beforeCaption?.trim()) {
             parts.push(`Sebelum: ${item.beforeCaption.trim()}`);
         }
-        if (item.resolutionStatus === 'Selesai' && item.afterPhotoUrl.trim() && item.afterCaption.trim()) {
+        if (item.resolutionStatus === 'Selesai' && item.afterPhotoUrl?.trim() && item.afterCaption?.trim()) {
             parts.push(`Sesudah: ${item.afterCaption.trim()}`);
         }
         return parts.join(' | ');
@@ -669,7 +669,7 @@ export const InfrastructureDetailView = () => {
                 <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                   <Card as="article" className="overflow-hidden">
                     <div className="relative aspect-[16/10] bg-slate-100">
-                      {item.beforePhotoUrl.trim() ? (<>
+                      {item.beforePhotoUrl?.trim() ? (<>
                           <img src={item.beforePhotoUrl} alt={`Sebelum: ${item.name}`} className="h-full w-full object-cover"/>
                           <span className="absolute left-3 top-3 inline-flex items-center rounded-full bg-[#0b1b31]/90 px-2.5 py-1 text-[11px] font-semibold text-white">
                             Foto Sebelum
@@ -693,7 +693,7 @@ export const InfrastructureDetailView = () => {
 
                   <Card as="article" className="overflow-hidden">
                     <div className="relative aspect-[16/10] bg-slate-100">
-                      {item.afterPhotoUrl.trim() ? (<>
+                      {item.afterPhotoUrl?.trim() ? (<>
                           <img src={item.afterPhotoUrl} alt={`Sesudah: ${item.name}`} className="h-full w-full object-cover"/>
                           <span className="absolute left-3 top-3 inline-flex items-center rounded-full bg-[#0b1b31]/90 px-2.5 py-1 text-[11px] font-semibold text-white">
                             Foto Sesudah
@@ -710,7 +710,7 @@ export const InfrastructureDetailView = () => {
                         Dokumentasi Sesudah Perbaikan
                       </h4>
                       <p className="mt-1 text-xs leading-relaxed text-slate-600">
-                        {item.afterPhotoUrl.trim()
+                        {item.afterPhotoUrl?.trim()
                 ? item.afterCaption.trim() || 'Dokumentasi hasil perbaikan lapangan.'
                 : 'Foto sesudah perbaikan belum diunggah.'}
                       </p>
