@@ -317,10 +317,6 @@ CivicTrace/
 ├── .env.example
 ├── .gitignore
 ├── README.md
-├── SECURITY_AUDIT.md           # Laporan audit keamanan
-├── DATABASE_AUDIT.md           # Laporan audit database
-├── CLEAN_CODE_AUDIT.md         # Laporan audit clean code
-├── REFACTORING_REPORT.md       # Laporan hasil refactoring
 ├── public/
 │   ├── favicon.svg
 │   └── images/                 # Aset foto dokumentasi

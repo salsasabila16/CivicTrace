@@ -3,7 +3,6 @@ import { createPortal } from 'react-dom';
 import { CalendarDays, Check, Clock3, ExternalLink, MapPin, ShieldAlert, User, X } from 'lucide-react';
 import { BeforeAfterSlider } from '../BeforeAfterSlider';
 import { StatusIndicator } from '../StatusIndicator';
-import { Badge } from '../ui';
 import { cn } from '../../utils/cn';
 import { ReportLocationMap } from './ReportLocationMap';
 

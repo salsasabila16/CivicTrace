@@ -406,6 +406,14 @@ export const LoginPage = () => {
                 aria-hidden="true"
                 className="absolute inset-0 bg-gradient-to-t from-[#10243A]/60 via-transparent to-transparent"
               />
+              <button
+                type="button"
+                onClick={navigateToLanding}
+                className="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full border border-white/70 bg-white/90 px-3 py-1.5 text-xs font-semibold text-[#10243A] shadow-sm backdrop-blur-md transition-colors hover:bg-white"
+              >
+                <ArrowLeft className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
+                <span>Beranda</span>
+              </button>
             </div>
 
             <div className="w-full">

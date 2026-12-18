@@ -263,10 +263,11 @@ export const HeroSection = () => {
 
           <motion.p
             {...fadeUp(0.12)}
-            className="mt-6 max-w-2xl text-base leading-relaxed text-[#5b6b80] sm:mt-7 sm:text-lg"
+            className="mt-6 max-w-3xl text-base leading-relaxed text-[#5b6b80] sm:mt-7 sm:text-lg"
             style={{ lineHeight: 1.7 }}
           >
             Laporkan jalan berlubang, jembatan, atau fasilitas umum rusak di Kota Banjar,
+            <br />
             lalu ikuti progres perbaikannya lengkap dengan bukti foto sebelum dan sesudah.
           </motion.p>
 

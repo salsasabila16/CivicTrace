@@ -338,6 +338,10 @@
     height: 9rem;
   }
 
+  .ct-map-canvas {
+    aspect-ratio: 4 / 3;
+  }
+
   .ct-map-glow--top {
     top: -14rem;
     right: -12rem;

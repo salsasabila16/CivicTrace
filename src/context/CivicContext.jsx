@@ -1,8 +1,12 @@
 import React, { createContext, useContext, useEffect, useMemo, useRef, useState, useCallback } from 'react';
+import { CATEGORIES_STORAGE_KEY } from '../data/seedData';
 import {
-  CATEGORIES_STORAGE_KEY,
-  DEFAULT_CATEGORIES,
-} from '../data/seedData';
+  DELETED_REPORTS_STORAGE_KEY,
+  clearLegacyLocalStorage,
+  getInitialRoute,
+  loadStoredArray,
+  loadStoredCategories,
+} from '../utils/civicStorage';
 import {
   adminUsersApi,
   authApi,
@@ -26,59 +30,6 @@ import {
 } from '../utils/routes';
 
 export { formatTrackingCode };
-
-const DELETED_REPORTS_STORAGE_KEY = 'civictrace_deleted_reports_v2';
-
-function loadStoredArray(key) {
-  if (typeof window === 'undefined') return [];
-  try {
-    const raw = window.localStorage.getItem(key);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return [];
-  }
-}
-
-function clearLegacyLocalStorage() {
-  if (typeof window === 'undefined') return;
-  try {
-    // Clean old client-only demo storage so PostgreSQL is always the single source of truth.
-    window.localStorage.removeItem('civictrace_demo_v3');
-    window.localStorage.removeItem('civictrace_demo_v4');
-    window.localStorage.removeItem('civictrace_demo_v5');
-    window.localStorage.removeItem('civictrace_auth_v1');
-    window.localStorage.removeItem('civictrace_users_v1');
-    window.localStorage.removeItem('civictrace_my_reports_v1');
-    window.localStorage.removeItem('civictrace_my_reports_v2');
-    window.localStorage.removeItem('civictrace_deleted_reports_v1');
-  } catch {
-    // Ignore restricted storage errors
-  }
-}
-
-function getInitialRoute() {
-  if (typeof window === 'undefined') {
-    return { activeView: 'landing', activeTab: 'proof', selectedInfraId: null };
-  }
-  return parseRouteFromLocation(window.location);
-}
-
-function loadStoredCategories() {
-  if (typeof window === 'undefined') return DEFAULT_CATEGORIES;
-  try {
-    const raw = window.localStorage.getItem(CATEGORIES_STORAGE_KEY);
-    if (!raw) return DEFAULT_CATEGORIES;
-    const parsed = JSON.parse(raw);
-    if (Array.isArray(parsed) && parsed.length > 0) {
-      return parsed.filter((c) => typeof c === 'string' && c.trim().length > 0);
-    }
-    return DEFAULT_CATEGORIES;
-  } catch {
-    return DEFAULT_CATEGORIES;
-  }
-}
 
 const CivicContext = createContext(null);
 

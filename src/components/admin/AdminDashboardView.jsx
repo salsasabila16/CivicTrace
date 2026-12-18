@@ -5,7 +5,7 @@ import {
   CheckCircle2,
   Clock3,
   FileText,
-  ShieldCheck,
+
   TrendingUp,
   XCircle,
 } from 'lucide-react';

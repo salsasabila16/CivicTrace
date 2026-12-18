@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { ArrowRight } from 'lucide-react';
 import { useCivic } from '../../context/CivicContext';
 
@@ -41,7 +41,7 @@ const FEATURES = [
   },
 ];
 
-function FeatureImage({ feature, onExpand }) {
+function FeatureImage({ feature }) {
   if (feature.before && feature.after) {
     return (
       <div className={`relative grid h-full w-full grid-cols-2 overflow-hidden rounded-[20px] ${feature.id === 'perbandingan-bukti' ? '' : 'border border-[#DCEAFB] shadow-[0_16px_40px_-24px_rgba(11,46,80,0.35)]'}`}>
@@ -77,12 +77,7 @@ function FeatureImage({ feature, onExpand }) {
   }
 
   return (
-    <button
-      type="button"
-      onClick={() => onExpand?.({ src: feature.image, alt: feature.imageAlt })}
-      className="relative block h-full w-full overflow-hidden rounded-[20px] focus:outline-none"
-      aria-label={`Perbesar ${feature.imageAlt}`}
-    >
+    <div className="relative block h-full w-full overflow-hidden rounded-[20px]">
       <img
         src={feature.image}
         alt={feature.imageAlt}
@@ -91,11 +86,11 @@ function FeatureImage({ feature, onExpand }) {
         decoding="async"
         draggable={false}
       />
-    </button>
+    </div>
   );
 }
 
-function FeatureRow({ feature, index, onOpen, onExpand }) {
+function FeatureRow({ feature, index, onOpen }) {
   const imageOnLeft = index % 2 === 1;
   const imageOrder = imageOnLeft ? 'lg:order-1' : 'lg:order-2';
   const textOrder = imageOnLeft ? 'lg:order-2' : 'lg:order-1';
@@ -103,7 +98,7 @@ function FeatureRow({ feature, index, onOpen, onExpand }) {
   return (
     <article className="grid grid-cols-1 items-center gap-8 lg:grid-cols-2 lg:gap-14">
       <div className={`aspect-[16/10] w-full ${imageOrder}`}>
-        <FeatureImage feature={feature} onExpand={onExpand} />
+        <FeatureImage feature={feature} />
       </div>
 
       <div className={`w-full max-w-xl ${textOrder}`}>
@@ -136,7 +131,6 @@ function FeatureRow({ feature, index, onOpen, onExpand }) {
 
 export const FeaturesSection = () => {
   const { items, navigateToApp, openInfraDetail } = useCivic();
-  const [expandedImage, setExpandedImage] = useState(null);
 
   const openFeature = (target) => {
     if (target === 'detail' && items[0]) {
@@ -168,26 +162,11 @@ export const FeaturesSection = () => {
               feature={feature}
               index={index}
               onOpen={openFeature}
-              onExpand={setExpandedImage}
             />
           ))}
         </div>
       </div>
     </section>
-
-    {expandedImage && (
-      <div
-        className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4"
-        onClick={() => setExpandedImage(null)}
-      >
-        <img
-          src={expandedImage.src}
-          alt={expandedImage.alt}
-          className="max-h-[90vh] max-w-[90vw] rounded-2xl object-contain"
-          onClick={(e) => e.stopPropagation()}
-        />
-      </div>
-    )}
     </>
   );
 };
