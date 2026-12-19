@@ -23,6 +23,17 @@ Secara keseluruhan, **CivicTrace** menggambarkan sebuah platform yang membantu m
 
 ---
 
+## Akun Uji Coba (Demo)
+
+Untuk memudahkan penjurian dan pengujian fitur aplikasi pada halaman `/login`:
+
+| Role          | Email                   | Password                   |
+| ------------- | ----------------------- | -------------------------- |
+| Administrator | `admin@civictrace.id`   | `Pembuatancivictrace.com01` |
+| Masyarakat    | `faithgaming@gmail.com` | `faithgaming`              |
+
+---
+
 ## 01. CivicTrace
 
 CivicTrace adalah platform web berbasis lokasi yang membantu masyarakat dan pemerintah Kota Banjar memantau, melaporkan, dan menangani kerusakan infrastruktur publik (jalan, jembatan, drainase, lampu jalan, dan trotoar). Aplikasi ini menggabungkan peta interaktif, riwayat insiden per lokasi, bukti foto sebelum dan sesudah, serta antrean penanganan yang terstruktur.
